@@ -737,7 +737,27 @@ var SUBJECTS = [
     rows: [
       ['제1장 어휘 및 숙어', null],
       ['제2장 문법과 구조', '제1절 구두점'],
-      ['제2장 문법과 구조', '제2절 문법'],
+      // 제2절 문법(교재 80~202p · 123쪽)은 한 번에 25분에 못 들어가서 6쪽 안팎씩 20개 단원으로 나눴다(2026-11-29)
+      ['제2장 문법과 구조', '제2절 문법 (1/20 · 80~85p)'],
+      ['제2장 문법과 구조', '제2절 문법 (2/20 · 86~91p)'],
+      ['제2장 문법과 구조', '제2절 문법 (3/20 · 92~97p)'],
+      ['제2장 문법과 구조', '제2절 문법 (4/20 · 98~103p)'],
+      ['제2장 문법과 구조', '제2절 문법 (5/20 · 104~109p)'],
+      ['제2장 문법과 구조', '제2절 문법 (6/20 · 110~115p)'],
+      ['제2장 문법과 구조', '제2절 문법 (7/20 · 116~121p)'],
+      ['제2장 문법과 구조', '제2절 문법 (8/20 · 122~127p)'],
+      ['제2장 문법과 구조', '제2절 문법 (9/20 · 128~133p)'],
+      ['제2장 문법과 구조', '제2절 문법 (10/20 · 134~139p)'],
+      ['제2장 문법과 구조', '제2절 문법 (11/20 · 140~145p)'],
+      ['제2장 문법과 구조', '제2절 문법 (12/20 · 146~151p)'],
+      ['제2장 문법과 구조', '제2절 문법 (13/20 · 152~157p)'],
+      ['제2장 문법과 구조', '제2절 문법 (14/20 · 158~163p)'],
+      ['제2장 문법과 구조', '제2절 문법 (15/20 · 164~169p)'],
+      ['제2장 문법과 구조', '제2절 문법 (16/20 · 170~175p)'],
+      ['제2장 문법과 구조', '제2절 문법 (17/20 · 176~181p)'],
+      ['제2장 문법과 구조', '제2절 문법 (18/20 · 182~188p)'],
+      ['제2장 문법과 구조', '제2절 문법 (19/20 · 189~195p)'],
+      ['제2장 문법과 구조', '제2절 문법 (20/20 · 196~202p)'],
       ['제3장 독해력', '제1절 대의 파악'],
       ['제3장 독해력', '제2절 주제 파악'],
       ['제3장 독해력', '제3절 세부 사항 파악'],
@@ -1016,7 +1036,7 @@ var STATE_VERSION = 3;
 var memoryState = null;
 
 function blankState(){
-  return { version: STATE_VERSION, records: [], checks: {}, carry: {}, viewDate: null, ethicsSplit: 2 };
+  return { version: STATE_VERSION, records: [], checks: {}, carry: {}, viewDate: null, ethicsSplit: 2, grammarSplit: 2 };
 }
 function loadState(){
   if (memoryState) return memoryState;
@@ -1746,6 +1766,48 @@ function migrateEthicsSplit(){
     st.checks[d] = out;
   });
   st.ethicsSplit = 2;
+  saveState();
+  return moved;
+}
+/* ---------- 영어 「제2절 문법」 20분할 — 저장된 단원 번호 옮기기 (2026-11-29, 앱 열 때 한 번) ----------
+   「제2장 문법과 구조 · 제2절 문법」(교재 80~202p · 123쪽) 하나를 20개로 나누면 예전 3번이 새 3~22번이 되고,
+   그 뒤 단원(예전 4~12번 = 제3장 독해력 7절 · 제4장 영작 · 제5장 생활영어)은 번호가 19씩 밀린다.
+   저장된 기록·체크의 id를 새 번호로 옮겨 준다.
+   - 예전 1·2번(어휘 및 숙어, 구두점)은 번호 그대로 → 기록 그대로 살아 있다.
+   - 예전 3번(문법을 통째로 기록한 것)은 새 1/20 단원(80~85p)으로 남긴다. 나머지 19개는 아직 안 한 단원으로 둔다.
+   - 예전 4번부터는 +19 (예: 제3장 제1절 english-4 → english-23).
+   다른 과목 id는 건드리지 않는다. */
+var GRAMMAR_SPLIT_AT = 3;      // 예전 3번 = 제2절 문법(123쪽)
+var GRAMMAR_SPLIT_SHIFT = 19;  // 나뉜 단원 수 - 1
+function remapGrammarUnitId(id){
+  var m = /^english-(\d+)$/.exec(String(id || ''));
+  if (!m) return id;
+  var n = Number(m[1]);
+  if (n <= GRAMMAR_SPLIT_AT) return id;     // 1·2번 그대로, 3번은 새 1/20
+  return 'english-' + (n + GRAMMAR_SPLIT_SHIFT);
+}
+function remapGrammarTaskId(id){
+  return String(id || '')
+    .replace(/^(new|weak):(english-\d+)@/, function(_, t, uid){ return t + ':' + remapGrammarUnitId(uid) + '@'; })
+    .replace(/^rev:(english-\d+):/, function(_, uid){ return 'rev:' + remapGrammarUnitId(uid) + ':'; });
+}
+function migrateGrammarSplit(){
+  var st = loadState();
+  if (st.grammarSplit === 2) return 0;
+  var moved = 0;
+  (st.records || []).forEach(function(r){
+    if (!r) return;
+    var nu = remapGrammarUnitId(r.unitId);
+    if (nu !== r.unitId) { r.unitId = nu; moved++; }
+  });
+  Object.keys(st.checks || {}).forEach(function(d){
+    var c = st.checks[d];
+    if (!c) return;
+    var out = {};
+    Object.keys(c).forEach(function(id){ out[remapGrammarTaskId(id)] = c[id]; });
+    st.checks[d] = out;
+  });
+  st.grammarSplit = 2;
   saveState();
   return moved;
 }
@@ -2781,6 +2843,7 @@ function fallbackCopy(txt, done){
    ========================================================= */
 function boot(){
   migrateEthicsSplit();   // 단원 번호를 옮긴 뒤에 체크 → 기록 이전이 돌아야 id가 맞는다
+  migrateGrammarSplit();  // 영어 제2절 문법 20분할(2026-11-29)도 같은 방식으로 한 번만
   migrateChecks();
   fillSubjectSelect();
   fillUnitSelect();
@@ -2802,6 +2865,7 @@ window.PlannerCore = {
   loadState: loadState, saveState: saveState, saveRecord: saveRecord,
   toggleTask: toggleTask, taskDone: taskDone, migrateChecks: migrateChecks,
   migrateEthicsSplit: migrateEthicsSplit, remapEthicsUnitId: remapEthicsUnitId,
+  migrateGrammarSplit: migrateGrammarSplit, remapGrammarUnitId: remapGrammarUnitId,
   aheadRows: aheadRows, aheadToggle: aheadToggle, renderAhead: renderAhead,
   renderAll: renderAll, recordsOn: recordsOn,
   blankState: blankState, resetState: resetState, beforeStart: beforeStart,
