@@ -717,7 +717,10 @@ var SUBJECTS = [
       ['제1장 국어학', '제2절 훈민정음과 한글에 대한 이해'],
       ['제1장 국어학', '제3절 표준어와 방언'],
       ['제1장 국어학', '제4절 언어 예절'],
-      ['제1장 국어학', '제5절 올바른 국어 사용'],
+      // 제5절 올바른 국어 사용(교재 49~63p · 15쪽)은 한 번에 25분에 못 들어가서 5쪽씩 3개 단원으로 나눴다(2026-11-30)
+      ['제1장 국어학', '제5절 올바른 국어 사용 (1/3 · 49~53p)'],
+      ['제1장 국어학', '제5절 올바른 국어 사용 (2/3 · 54~58p)'],
+      ['제1장 국어학', '제5절 올바른 국어 사용 (3/3 · 59~63p)'],
       ['제2장 고전문학', '제1절 총론'],
       ['제2장 고전문학', '제2절 고전시가'],
       ['제2장 고전문학', '제3절 고전산문'],
@@ -1036,7 +1039,7 @@ var STATE_VERSION = 3;
 var memoryState = null;
 
 function blankState(){
-  return { version: STATE_VERSION, records: [], checks: {}, carry: {}, viewDate: null, ethicsSplit: 2, grammarSplit: 2 };
+  return { version: STATE_VERSION, records: [], checks: {}, carry: {}, viewDate: null, ethicsSplit: 2, grammarSplit: 2, koreanSplit: 2 };
 }
 function loadState(){
   if (memoryState) return memoryState;
@@ -1808,6 +1811,48 @@ function migrateGrammarSplit(){
     st.checks[d] = out;
   });
   st.grammarSplit = 2;
+  saveState();
+  return moved;
+}
+/* ---------- 국어 「제5절 올바른 국어 사용」 3분할 — 저장된 단원 번호 옮기기 (2026-11-30, 앱 열 때 한 번) ----------
+   「제1장 국어학 · 제5절 올바른 국어 사용」(교재 49~63p · 15쪽) 하나를 5쪽씩 3개로 나누면 예전 5번이 새 5~7번이 되고,
+   그 뒤 단원(예전 6~15번 = 제2장 고전문학 5절 · 제3장 현대문학 5절)은 번호가 2씩 밀린다.
+   저장된 기록·체크의 id를 새 번호로 옮겨 준다.
+   - 예전 1~4번(국어에 대한 이해, 훈민정음, 표준어와 방언, 언어 예절)은 번호 그대로 → 기록 그대로 살아 있다.
+   - 예전 5번(올바른 국어 사용을 통째로 기록한 것)은 새 1/3 단원(49~53p)으로 남긴다. 나머지 2개는 아직 안 한 단원으로 둔다.
+   - 예전 6번부터는 +2 (예: 제2장 제1절 korean-6 → korean-8).
+   다른 과목 id는 건드리지 않는다. */
+var KOREAN_SPLIT_AT = 5;      // 예전 5번 = 제5절 올바른 국어 사용(15쪽)
+var KOREAN_SPLIT_SHIFT = 2;   // 나뉜 단원 수 - 1
+function remapKoreanUnitId(id){
+  var m = /^korean-(\d+)$/.exec(String(id || ''));
+  if (!m) return id;
+  var n = Number(m[1]);
+  if (n <= KOREAN_SPLIT_AT) return id;      // 1~4번 그대로, 5번은 새 1/3
+  return 'korean-' + (n + KOREAN_SPLIT_SHIFT);
+}
+function remapKoreanTaskId(id){
+  return String(id || '')
+    .replace(/^(new|weak):(korean-\d+)@/, function(_, t, uid){ return t + ':' + remapKoreanUnitId(uid) + '@'; })
+    .replace(/^rev:(korean-\d+):/, function(_, uid){ return 'rev:' + remapKoreanUnitId(uid) + ':'; });
+}
+function migrateKoreanSplit(){
+  var st = loadState();
+  if (st.koreanSplit === 2) return 0;
+  var moved = 0;
+  (st.records || []).forEach(function(r){
+    if (!r) return;
+    var nu = remapKoreanUnitId(r.unitId);
+    if (nu !== r.unitId) { r.unitId = nu; moved++; }
+  });
+  Object.keys(st.checks || {}).forEach(function(d){
+    var c = st.checks[d];
+    if (!c) return;
+    var out = {};
+    Object.keys(c).forEach(function(id){ out[remapKoreanTaskId(id)] = c[id]; });
+    st.checks[d] = out;
+  });
+  st.koreanSplit = 2;
   saveState();
   return moved;
 }
@@ -2844,6 +2889,7 @@ function fallbackCopy(txt, done){
 function boot(){
   migrateEthicsSplit();   // 단원 번호를 옮긴 뒤에 체크 → 기록 이전이 돌아야 id가 맞는다
   migrateGrammarSplit();  // 영어 제2절 문법 20분할(2026-11-29)도 같은 방식으로 한 번만
+  migrateKoreanSplit();   // 국어 제5절 올바른 국어 사용 3분할(2026-11-30)도 같은 방식으로 한 번만
   migrateChecks();
   fillSubjectSelect();
   fillUnitSelect();
@@ -2866,6 +2912,7 @@ window.PlannerCore = {
   toggleTask: toggleTask, taskDone: taskDone, migrateChecks: migrateChecks,
   migrateEthicsSplit: migrateEthicsSplit, remapEthicsUnitId: remapEthicsUnitId,
   migrateGrammarSplit: migrateGrammarSplit, remapGrammarUnitId: remapGrammarUnitId,
+  migrateKoreanSplit: migrateKoreanSplit, remapKoreanUnitId: remapKoreanUnitId, remapKoreanTaskId: remapKoreanTaskId,
   aheadRows: aheadRows, aheadToggle: aheadToggle, renderAhead: renderAhead,
   renderAll: renderAll, recordsOn: recordsOn,
   blankState: blankState, resetState: resetState, beforeStart: beforeStart,
