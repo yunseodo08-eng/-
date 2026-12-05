@@ -123,6 +123,10 @@
   .task:active{ transform:scale(.995); }
   .task[data-checked="1"]{ background:#F3F6EE; }
   .task[data-checked="1"] .task-title{ color:var(--muted); text-decoration:line-through; text-decoration-thickness:1px; }
+  /* 매일 루틴(영어 독해 1 + 생활영어 1문제) — 매일 같은 자리에 눈에 띄게 */
+  .task[data-routine="1"]{ background:#F5F8FB; border-color:rgba(143,168,192,.26); }
+  .task[data-routine="1"][data-checked="1"]{ background:#EFF4F0; }
+  .task[data-routine="1"] .task-title{ color:#46627E; }
   .cb{
     flex:0 0 auto; width:21px; height:21px; border-radius:7px; border:1.6px solid #C6CFC2;
     background:#fff; margin-top:1px; display:flex; align-items:center; justify-content:center;
@@ -647,11 +651,18 @@ var CFG = {
   start: '2026-11-18',            // Day 1 (수) — 그 전날까지는 '시작 전' 준비 화면
   cutover: '2026-11-23',          // 이날부터 새 배분 적용 (그 전날까지는 윤서 님이 원래 보던 계획 그대로)
   cutoverPlus: '2026-11-25',      // 이날부터 1월 말 1회독 배분 — 평일 60분 · 주말 120분
+  cutoverEngDaily: '2026-12-06',  // 이날부터 영어 문법은 주 2회(월·금) 천천히 · 독해/생활영어는 매일 1문제 루틴
+  engGrammarDays: [1, 5],         // 문법 슬롯 요일 (0=일) — 월·금, 하루 최대 1단원
+  dailyEngMin: 5,                 // 매일 영어 독해 1문제 + 생활영어 1문제 (가볍게 5분)
   target: '2027-02-28',
   limits: [90, 30, 30, 30, 30, 30, 90],    // 11-23~11-24 배분 일~토 (분) — 평일 30분 · 주말 90분
   weekLimit: 330,                 // 11-23~11-24 주간 5시간 30분 (30×5 + 90×2)
   limitsPlus: [120, 60, 60, 60, 60, 60, 120],   // 11-25부터 일~토 (분) — 평일 60분 · 주말 120분
   weekLimitPlus: 540,             // 11-25부터 주간 9시간 (60×5 + 120×2)
+  // 12-06부터는 매일 '영어 독해 1 + 생활영어 1문제' 5분 루틴이 더해진다.
+  // 진도 시간은 그대로 60·120분이고, 루틴 5분만큼만 한도를 올렸다(5×5 + 5×2 = 35분 더 = 주 575분).
+  limitsEngDaily: [125, 65, 65, 65, 65, 65, 125],  // 12-06부터 일~토 (분)
+  weekLimitEngDaily: 575,         // 12-06부터 주간 9시간 35분 (65×5 + 125×2)
   // 2026-11-22까지의 기존 배분 — 오늘 화면이 바뀌지 않도록 그대로 둔다
   limitsLegacy: [60, 30, 30, 30, 30, 30, 60],   // 일~토 (분) — 평일 30분 · 주말 60분
   weekLimitLegacy: 270,           // 주간 4시간 30분 (30×5 + 60×2)
@@ -682,16 +693,20 @@ var CFG = {
 // 2026-11-25부터는 1월 말 1회독 배분(평일 60 · 주말 120분, 주간 540분)
 function isNewPlan(dateStr){ return dateStr >= CFG.cutover; }
 function isPlusPlan(dateStr){ return dateStr >= CFG.cutoverPlus; }
+function isEngDailyPlan(dateStr){ return dateStr >= CFG.cutoverEngDaily; }
 function weekLimitFor(dateStr){
+  if (isEngDailyPlan(dateStr)) return CFG.weekLimitEngDaily;
   if (isPlusPlan(dateStr)) return CFG.weekLimitPlus;
   return isNewPlan(dateStr) ? CFG.weekLimit : CFG.weekLimitLegacy;
 }
 // 그날 기준 '평일 몇 분 · 주말 몇 분'인지 — 화면·주간 점검 문구에 쓴다
 function paceLong(dateStr){
+  if (isEngDailyPlan(dateStr)) return '평일 하루 60분(매일 루틴 5분 포함 65분), 주말 120분(125분)';
   if (isPlusPlan(dateStr)) return '평일 하루 60분, 주말 120분';
   return isNewPlan(dateStr) ? '평일 하루 30분, 주말 90분' : '평일 하루 30분, 주말 60분';
 }
 function paceShort(dateStr){
+  if (isEngDailyPlan(dateStr)) return '평일 65분 · 주말 125분 (진도 60·120 + 매일 루틴 5)';
   if (isPlusPlan(dateStr)) return '평일 60분 · 주말 120분';
   return isNewPlan(dateStr) ? '평일 30분 · 주말 90분' : '평일 30분 · 주말 60분';
 }
@@ -1030,6 +1045,91 @@ function unitLabel(id, custom){
 }
 
 /* =========================================================
+   3-2. 영어 스케줄 개편 (2026-12-06 ~)
+   윤서 님 요청(12-05): "영어는 문법 좀 천천히 나가도 될 것 같아 대신 뒤에 독해랑
+   생활영어는 매일 한문제씩 풀던가. 그냥 내가 문제지 풀거 플래너 스케줄만 바꿔줘"
+   · 문법(english-3 ~ english-22 · 20단원): 주 2회(월·금) 슬롯에 하루 최대 1단원씩만
+   · 독해력(english-23~29) · 생활영어(english-31): 매일 '문제지 1문제' 루틴으로 대체.
+     단원 자체와 이미 쌓인 체크·기록은 그대로 두고, 새 진도 배정에서만 뺀다.
+   · 어휘·구두점(english-1·2)과 영작(english-30)은 그대로 배정
+   ========================================================= */
+var ROUTINE_ENG_ID = 'daily:english';        // 매일 루틴을 기록에 남길 때 쓰는 단원 id(교재 단원 아님)
+var ENG_COVERED_IDX = { 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 30: 1 };  // english-23~29 · 31
+function engUnitKind(u){
+  if (!u || u.subject !== 'english') return null;
+  if (u.idx >= 2 && u.idx <= 21) return 'grammar';     // 제2절 문법 1/20 ~ 20/20
+  if (ENG_COVERED_IDX[u.idx]) return 'covered';        // 독해력 7절 + 생활영어
+  if (u.idx === 29) return 'writing';                  // 제4장 영작
+  return 'basic';                                      // 어휘 및 숙어 · 구두점
+}
+function isGrammarUnit(u){ return engUnitKind(u) === 'grammar'; }
+function isDailyCoveredUnit(u){ return engUnitKind(u) === 'covered'; }
+function grammarSlotOpen(dateStr){
+  return isEngDailyPlan(dateStr) && CFG.engGrammarDays.indexOf(weekdayOf(dateStr)) >= 0;
+}
+// 12-06부터 영어의 '다음 단원' — 문법은 슬롯 날에만, 하루 1단원. 나머지는 어휘·영작으로 채운다.
+function englishNextUnitIdx(idx, exclude, asOf, d, grammarUsedToday){
+  var first = idxFirstMap(idx, asOf), list = SUBJ_MAP.english.units, fallback = null;
+  var gramOpen = grammarSlotOpen(d) && !(grammarUsedToday > 0);
+  for (var i = 0; i < list.length; i++) {
+    var u = list[i];
+    if (first[u.id]) continue;
+    if (exclude && exclude[u.id]) continue;
+    var k = engUnitKind(u);
+    if (k === 'covered') continue;                 // 매일 1문제 루틴으로 대체
+    if (k === 'grammar') { if (gramOpen) return u; continue; }
+    if (!fallback) fallback = u;
+  }
+  return fallback;
+}
+// 1회독 대상 단원 수 — 12-06부터 독해·생활영어 8단원은 매일 루틴으로 대체라 빠진다
+function progressUnitsTotal(dateStr){
+  if (!isEngDailyPlan(dateStr)) return UNITS.length;
+  return UNITS.length - SUBJ_MAP.english.units.filter(isDailyCoveredUnit).length;
+}
+function subjectTargetUnits(s, dateStr){
+  if (!s || s.id !== 'english' || !isEngDailyPlan(dateStr || CFG.cutoverEngDaily)) return s ? s.units.length : 0;
+  return s.units.length - s.units.filter(isDailyCoveredUnit).length;
+}
+// 교재 단원만 센 완료 수(매일 루틴 기록은 빼고)
+function studiedUnitCount(asOf){
+  var first = firstStudyMap(asOf), n = 0;
+  Object.keys(first).forEach(function(uid){ if (unitById(uid)) n++; });
+  return n;
+}
+// 문법 남은 단원과 주 2회 페이스로 끝나는 날
+function grammarPaceInfo(fromDate){
+  var first = firstStudyMap(), left = 0, doneN = 0;
+  SUBJ_MAP.english.units.forEach(function(u){
+    if (!isGrammarUnit(u)) return;
+    if (first[u.id]) doneN++; else left++;
+  });
+  var start = (fromDate && fromDate > CFG.cutoverEngDaily) ? fromDate : CFG.cutoverEngDaily;
+  var d = start, n = 0, finish = null, guard = 0;
+  while (guard++ < 500 && n < left) {
+    if (grammarSlotOpen(d)) { n++; finish = d; }
+    d = addDays(d, 1);
+  }
+  return { done: doneN, left: left, finish: finish, total: doneN + left };
+}
+function routineDoneOn(dateStr){
+  if (!isEngDailyPlan(dateStr)) return false;
+  var c = checksFor(dateStr);
+  if (c['routine:eng@' + dateStr]) return true;
+  return loadState().records.some(function(r){ return r.unitId === ROUTINE_ENG_ID && r.date === dateStr; });
+}
+function routineStats(fromDate, toDate){
+  var days = 0, done = 0, d = fromDate;
+  if (d < CFG.cutoverEngDaily) d = CFG.cutoverEngDaily;
+  var guard = 0;
+  while (d <= toDate && guard++ < 400) {
+    if (isEngDailyPlan(d)) { days++; if (routineDoneOn(d)) done++; }
+    d = addDays(d, 1);
+  }
+  return { done: done, days: days };
+}
+
+/* =========================================================
    4. 저장소
    ========================================================= */
 // 2026-11-18 초기화: 이전 버전(v2)의 시드 기록이 남은 브라우저도 새 키로 열려
@@ -1235,7 +1335,8 @@ function reviewDoneRate(uptoDate){
    6. 오늘 계획 생성
    ========================================================= */
 function dayLimit(dateStr){
-  var table = isPlusPlan(dateStr) ? CFG.limitsPlus : (isNewPlan(dateStr) ? CFG.limits : CFG.limitsLegacy);
+  var table = isEngDailyPlan(dateStr) ? CFG.limitsEngDaily
+    : (isPlusPlan(dateStr) ? CFG.limitsPlus : (isNewPlan(dateStr) ? CFG.limits : CFG.limitsLegacy));
   return table[weekdayOf(dateStr)];
 }
 function weekStartOf(dateStr){
@@ -1249,7 +1350,10 @@ function weekMinutesUsed(dateStr){
   return total;
 }
 function nextUnitFor(subjectId, exclude, asOf){ return nextUnitForIdx(planIndex(), subjectId, exclude, asOf); }
-function nextUnitForIdx(idx, subjectId, exclude, asOf){
+function nextUnitForIdx(idx, subjectId, exclude, asOf, d){
+  if (subjectId === 'english' && d && isEngDailyPlan(d)) {
+    return englishNextUnitIdx(idx, exclude, asOf, d, 0);
+  }
   var first = idxFirstMap(idx, asOf);
   var list = SUBJ_MAP[subjectId].units;
   for (var i = 0; i < list.length; i++) {
@@ -1331,6 +1435,7 @@ function nextCarryQueue(queue, plan, d, idx){
   var out = [], seen = {};
   function keep(t, origin){
     if (!t || !t.unitId) return;
+    if (t.type === 'routine') return;            // 매일 루틴은 그날 새로 생긴다 — 이월하지 않는다
     // 새 배분 날짜로 넘어가면 복습은 이월하지 않는다 — 다음 날 '오늘/지연 복습'으로 다시 계산된다
     if (t.kind === 'review' && isNewPlan(addDays(d, 1))) return;
     var k = planTaskKey(t.kind, t.unitId, t.step);
@@ -1344,6 +1449,22 @@ function nextCarryQueue(queue, plan, d, idx){
   return out;
 }
 
+/* ---------- 매일 루틴 : 영어 독해 1문제 + 생활영어 1문제 (2026-12-06부터) ----------
+   윤서 님이 직접 문제지로 풀기 때문에 교재 독해력·생활영어 단원 대신 매일 이 한 줄을 체크한다.
+   5분짜리라 그날 신규 진도 시간(평일 60·주말 120분) 안에 들어가고, 체크하면 그날 기록에 남아
+   사용 시간·이번 달 기록에도 그대로 더해진다. */
+function routineTasks(d){
+  if (!isEngDailyPlan(d)) return [];
+  return [{
+    id: 'routine:eng@' + d, type: 'routine', kind: 'study', subject: 'english',
+    unitId: ROUTINE_ENG_ID, label: '영어 독해 1문제 + 생활영어 1문제',
+    customUnit: '영어 독해 1문제 + 생활영어 1문제',
+    minutes: CFG.dailyEngMin,
+    title: '📖 영어 독해 1문제 + 💬 생활영어 1문제',
+    detail: '문제지에서 독해 1문제 · 생활영어 1문제만. 5분쯤 가볍게, 틀린 건 표시만 하고 넘어가',
+    badge: '매일'
+  }];
+}
 function buildDayPlan(d, queue, idx){
   var asOf = d;
   var fresh = isNewPlan(d);                  // 11/23부터 새 배분
@@ -1359,6 +1480,26 @@ function buildDayPlan(d, queue, idx){
     if (task.minutes <= budget) { tasks.push(task); budget -= task.minutes; return true; }
     deferred.push(task);
     return false;
+  }
+
+  // ⓩ 매일 루틴 — 영어 독해 1문제 + 생활영어 1문제 (2026-12-06부터 매일, 맨 위에)
+  routineTasks(d).forEach(add);
+
+  // ⓩ-2 문법 슬롯(월·금) — 그날 문법 1단원을 이월 과제보다 먼저 확보한다.
+  //      미완료 과제가 밀려도 '문법 주 2회 천천히' 페이스가 흔들리지 않게 하기 위해서다.
+  var assigned = {};
+  var grammarUsedToday = 0;
+  if (fresh && grammarSlotOpen(d)) {
+    var gUnit = englishNextUnitIdx(idx, assigned, asOf, d, 0);
+    if (gUnit && isGrammarUnit(gUnit)) {
+      assigned[gUnit.id] = 1;
+      grammarUsedToday = 1;
+      var gHead = (idxDoneUnits(idx, 'english', asOf) === 0) ? ' 신규 진도 · ' : ' 이어서 · ';
+      add({ id: 'new:' + gUnit.id + '@' + d, type: 'new', kind: 'study',
+            subject: 'english', unitId: gUnit.id, label: gUnit.label, minutes: CFG.unitMin.english,
+            title: '영어' + gHead + gUnit.secTitle,
+            detail: newTaskDetail(gUnit) + ' · 문법은 주 2회(월·금)만 천천히', badge: '' });
+    }
   }
 
   // ① 전날까지 못 한 과제가 먼저 올라온다
@@ -1447,24 +1588,27 @@ function buildDayPlan(d, queue, idx){
 
   // ④ 그날 요일의 신규 진도 — 우선순위대로 한 바퀴씩 돌면서, 시간이 남는 만큼 계속 채운다
   //    (새 배분: 과목당 하루 단원 수 제한 없음 / 기존: 과목당 2단원까지, 배분 과목만)
-  var assigned = {};
   var maxRounds = fresh ? 8 : CFG.legacyRounds;
   for (var round = 0; round < maxRounds; round++) {
     var gotInRound = 0;
     for (var ai = 0; ai < order.length; ai++) {
       var sid = order[ai];
       if (carriedSubjects[sid]) continue;          // 이월된 과목은 그 단원부터 끝내고 이어진다
-      var u = nextUnitForIdx(idx, sid, assigned, asOf);
+      var u = (sid === 'english' && isEngDailyPlan(d))
+        ? englishNextUnitIdx(idx, assigned, asOf, d, grammarUsedToday)
+        : nextUnitForIdx(idx, sid, assigned, asOf, d);
       if (!u) continue;
       var mins = CFG.unitMin[sid];
       if (fresh && mins > budget) continue;       // 새 배분: 오늘 남은 시간에 안 들어가면 다음 과목/다음 날로
       assigned[u.id] = 1;
+      var isGram = sid === 'english' && isGrammarUnit(u);
+      if (isGram) grammarUsedToday++;
       var head = (round === 0 && idxDoneUnits(idx, sid, asOf) === 0) ? ' 신규 진도 · ' : ' 이어서 · ';
       if (add({ id: 'new:' + u.id + '@' + d, type: 'new', kind: 'study',
                 subject: sid, unitId: u.id, label: u.label,
                 minutes: mins,
                 title: SUBJ_MAP[sid].short + head + u.secTitle,
-                detail: newTaskDetail(u), badge: '' })) gotInRound++;
+                detail: newTaskDetail(u) + (isGram ? ' · 문법은 주 2회(월·금)만 천천히' : ''), badge: '' })) gotInRound++;
     }
     if (!gotInRound) break;
   }
@@ -1585,6 +1729,7 @@ function aheadRows(){
   }
   p.tasks.forEach(function(t){
     if (t.type === 'record' || t.kind === 'review' || !t.unitId) return;      // 복습은 '복습 목록'에서 따로 본다
+    if (t.type === 'routine') return;                                  // 매일 루틴은 오늘 카드에서 바로 체크
     if (todayKeys[planTaskKey(t.kind, t.unitId, t.step)]) return;      // 오늘 목록에 이미 있는 과제는 오늘 카드에서
     push(t, false);
   });
@@ -1721,7 +1866,7 @@ function toggleTask(id, dateStr){
       date: dateStr,
       kind: t.kind === 'review' ? 'review' : 'study',
       subject: t.subject, unitId: t.unitId, step: t.step || null,
-      customUnit: null, minutes: Number(t.minutes) || null,
+      customUnit: t.type === 'routine' ? t.label : null, minutes: Number(t.minutes) || null,
       pages: '', questions: null, correct: null, understanding: null,
       hard: '', todo: '', weakFlag: false, taskId: id, fromCheck: true
     });
@@ -1729,7 +1874,7 @@ function toggleTask(id, dateStr){
   saveState();
   renderAll();
   toast((dup ? '이미 기록에 있어' : (t.offBudget ? '시간 예산 밖' : t.minutes + '분 반영'))
-    + ' · ' + (t.kind === 'review' ? '복습' : '진도') + ' 완료');
+    + ' · ' + (t.kind === 'review' ? '복습' : (t.type === 'routine' ? '매일 루틴' : '진도')) + ' 완료');
 }
 /* ---------- 실천 윤리 6분할 — 저장된 단원 번호 옮기기 (2026-11-24, 앱 열 때 한 번) ----------
    단원 id는 '과목-번호'(배열 순서)라서, 「제3절 실천 윤리」 하나를 6개로 나누면 예전 3번이 새 3~8번이 되고
@@ -1954,6 +2099,13 @@ function briefingText(dateStr){
     L.push('  → ' + t.detail);
   });
   L.push('');
+  var routs = p.tasks.filter(function(t){ return t.type === 'routine'; });
+  if (routs.length) {
+    L.push('[매일 루틴] (문제지로 직접 풀기 · 하루 5분)');
+    routs.forEach(function(t){ L.push('- ' + t.title + ' (' + t.minutes + '분)'); });
+    L.push('  → 독해 1문제 · 생활영어 1문제만. 틀린 것은 표시만 하고 넘어가');
+    L.push('');
+  }
   L.push(isNewPlan(dateStr) ? '[간격복습] (플래시카드 앱 · 오늘 진도 시간에 안 들어감)' : '[간격복습]');
   if (!revs.length) L.push('- 오늘 예정된 복습 없음');
   revs.forEach(function(t){
@@ -1988,8 +2140,18 @@ function weeklyText(dateStr){
   L.push('');
   L.push('[과목별 진도]');
   SUBJECTS.forEach(function(s){
-    L.push('- ' + s.name + ': ' + doneUnits(s.id) + '/' + s.units.length + '단원' + (weakSubjects()[s.id] ? ' (취약)' : ''));
+    var n = subjectTargetUnits(s, dateStr);
+    var done = Math.min(doneUnits(s.id), n);
+    L.push('- ' + s.name + ': ' + done + '/' + n + '단원' + (weakSubjects()[s.id] ? ' (취약)' : ''));
   });
+  if (isEngDailyPlan(dateStr)) {
+    var g = grammarPaceInfo(dateStr);
+    var rs = routineStats(ws, addDays(ws, 6));
+    L.push('');
+    L.push('[영어 페이스] 문법 ' + g.done + '/' + g.total + '단원 · 주 2회(월·금)'
+      + (g.finish ? ' → ' + fmtShort(g.finish) + ' 예상' : ''));
+    L.push('[매일 루틴] 이번 주 ' + rs.done + '/' + rs.days + '일 (독해 1 + 생활영어 1문제)');
+  }
   var acc = accuracy();
   L.push('');
   L.push('[문제풀이] ' + (acc.pct === null ? '기록 없음' : '정답률 ' + acc.pct + '% · ' + acc.q + '문제'));
@@ -2020,7 +2182,10 @@ function weeklyText(dateStr){
 function monthStats(dateStr){
   var ym = dateStr.slice(0, 7);
   var first = firstStudyMap(), units = 0, mins = 0, days = {};
-  Object.keys(first).forEach(function(uid){ if (first[uid].slice(0, 7) === ym) units++; });
+  Object.keys(first).forEach(function(uid){
+    if (!unitById(uid)) return;                       // 매일 루틴 기록은 단원 수에 안 센다
+    if (first[uid].slice(0, 7) === ym) units++;
+  });
   loadState().records.forEach(function(r){
     if (r.date.slice(0, 7) !== ym) return;
     var m = Number(r.minutes) || 0;
@@ -2030,8 +2195,24 @@ function monthStats(dateStr){
   return { units: units, minutes: mins, days: Object.keys(days).length,
            label: (parseISO(dateStr).getMonth() + 1) + '월' };
 }
-function accuracy(){
-  var q = 0, c = 0;
+function monthStartOf(dateStr){ return dateStr.slice(0, 7) + '-01'; }
+function monthEndLimit(dateStr){
+  var ym = dateStr.slice(0, 7), last = addDays(addDays(monthStartOf(dateStr), 32), -1);
+  if (last.slice(0, 7) !== ym) last = addDays(monthStartOf(dateStr), 27);
+  var today = todayReal();
+  return today < last ? today : last;
+}
+// 진도 탭 영어 줄에 붙는 문법 페이스 한 줄
+function englishPaceHTML(dateStr){
+  var g = grammarPaceInfo(dateStr);
+  if (!g.total) return '';
+  var line = g.left
+    ? '문법 ' + g.done + ' / ' + g.total + '단원 · 주 2회(월·금)로 남은 ' + g.left + '단원'
+      + (g.finish ? ' → ' + fmtShort(g.finish) + ' 예상' : '')
+    : '문법 ' + g.total + ' / ' + g.total + '단원 완료';
+  return '<div class="subj-meta" style="color:#8C7FA0">' + esc(line) + '</div>';
+}
+function accuracy(){  var q = 0, c = 0;
   loadState().records.forEach(function(r){
     if (typeof r.questions === 'number' && r.questions > 0 && typeof r.correct === 'number') {
       q += r.questions; c += Math.min(r.correct, r.questions);
@@ -2142,7 +2323,7 @@ function renderToday(){
   var d = ddayFrom(dateStr);
 
   $('todayLine').textContent = fmtDate(dateStr) + ' · Day ' + p.day;
-  var titleBits = [], revN = 0, hasWeak = false;
+  var titleBits = [], revN = 0, hasWeak = false, hasRoutine = false;
   p.tasks.forEach(function(t){
     if (t.type === 'new') {
       var n = SUBJ_MAP[t.subject].short;
@@ -2150,8 +2331,10 @@ function renderToday(){
     }
     if (t.type === 'review' || t.type === 'carry') revN++;
     if (t.type === 'weak') hasWeak = true;
+    if (t.type === 'routine') hasRoutine = true;
   });
   var tb = titleBits.slice();
+  if (hasRoutine) tb.push('매일 1문제');
   if (revN) tb.push('복습 ' + revN + '건');
   if (hasWeak) tb.push('취약 보충');
   $('todayTitle').textContent = tb.length ? tb.join(' · ') : '쉬어 가는 날';
@@ -2173,7 +2356,9 @@ function renderToday(){
     ? '한도보다 ' + (p.used - p.limit) + '분 더'
     : '남은 ' + p.remaining + '분';
   var gnote;
+  var unitsLeft = Math.max(0, progressUnitsTotal(dateStr) - Math.min(studiedUnitCount(), progressUnitsTotal(dateStr)));
   if (p.used > p.limit) gnote = '실제로 한 시간이 계획보다 많았어. 기록은 그대로 두고, 남은 하루는 쉬어도 괜찮아.';
+  else if (isEngDailyPlan(dateStr) && !unitsLeft) gnote = '전 과목 1회독은 끝났어. 2월은 기출·오답·회독 기간이야 — 오늘은 매일 1문제만 하고 기출로 넘어가도 좋아.';
   else if (!p.tasks.length) gnote = '오늘은 배정된 과제가 없어. 쉬어 가도 되는 날이야.';
   else if (!p.open) gnote = '오늘 계획은 다 끝났어. 체크를 풀면 다시 되돌릴 수 있어.';
   else if (p.open > p.remaining) gnote = '남은 시간이 ' + p.remaining + '분이라 계획 중 ' + (p.open - p.remaining) + '분은 다음 일정으로 넘길게.';
@@ -2197,9 +2382,11 @@ function renderToday(){
     var badge = t.badge
       ? '<span class="badge ' + (t.badge === '취약' ? 'b-weak'
           : t.badge === '기록' ? 'b-done'
+          : t.badge === '매일' ? 'b-today'
           : t.badge === '이월' ? 'b-carry' : 'b-late') + '">' + esc(t.badge) + '</span>'
       : '';
     html += '<div class="task" data-id="' + esc(t.id) + '" data-checked="' + on + '"'
+      + (t.type === 'routine' ? ' data-routine="1"' : '')
       + (t.locked ? ' data-locked="1"' : '') + ' role="checkbox" tabindex="0" aria-checked="' + (on ? 'true' : 'false') + '"'
       + ' aria-label="' + esc(t.title) + ' ' + esc(taskMinLabel(t)) + '">'
       + '<span class="cb" aria-hidden="true"></span>'
@@ -2404,19 +2591,27 @@ function renderProgress(){
   var ws = weekStartOf(dateStr);
   var html = '';
   SUBJECTS.forEach(function(s){
-    var done = doneUnits(s.id), n = s.units.length;
+    var done = doneUnits(s.id), n = subjectTargetUnits(s, dateStr);
+    if (done > n) done = n;
     var pct = Math.round(done / n * 100);
     var weak = !!weakSubjects()[s.id];
     var first = firstStudyMap();
     var nextU = nextUnitFor(s.id);
+    var engMode = (s.id === 'english' && isEngDailyPlan(dateStr));
+    var covered = s.units.length - n;
     html += '<div class="subj">'
       + '<div class="subj-top"><span class="tag t-' + s.tag + '">' + esc(s.name) + '</span>'
       + (weak ? '<span class="badge b-weak">취약</span>' : '')
       + '<span class="subj-pct">' + pct + '%</span></div>'
       + '<div class="track thin"><div class="fill ' + s.color + '" style="width:' + pct + '%"></div></div>'
       + '<div class="subj-meta">' + (done ? done + ' / ' + n + '단원 완료' : '0 / ' + n + '단원 · 아직 첫 진도 전')
-      + (nextU ? ' · 다음: ' + esc(nextU.short) : ' · 목차 끝까지 완료')
-      + '</div></div>';
+      + (covered ? ' · 매일 루틴 ' + covered + '단원' : '')
+      + (engMode ? ''
+                 : (nextU ? ' · 다음: ' + esc(nextU.short)
+                          : (covered ? ' · 목표 단원 끝' : ' · 목차 끝까지 완료')))
+      + '</div>'
+      + (engMode ? englishPaceHTML(dateStr) : '')
+      + '</div>';
   });
   $('subjList').innerHTML = html;
 
@@ -2445,10 +2640,11 @@ function renderProgress(){
       + paceLong(dateStr) + ' 기준이야.';
 
   var left = diffDays(dateStr, CFG.target);
-  var totalUnits = UNITS.length;
-  var doneAll = Object.keys(firstStudyMap()).length;
+  var totalUnits = progressUnitsTotal(dateStr);
+  var doneAll = Math.min(studiedUnitCount(), totalUnits);
   $('progNote').textContent = '완료 보고된 단원만 세고 있어. 지금 ' + doneAll + ' / ' + totalUnits
-    + '단원 · 최종 목표까지 ' + left + '일.';
+    + '단원 · 최종 목표까지 ' + left + '일.'
+    + (isEngDailyPlan(dateStr) ? ' (독해 7·생활영어 1단원은 매일 1문제 루틴으로 대체해서 뺐어)' : '');
 
   // 이번 달
   var ms = monthStats(dateStr);
@@ -2457,8 +2653,11 @@ function renderProgress(){
   $('monthDays').textContent = ms.days + '일';
   $('monthLeft').textContent = left + '일';
   var remainUnits = Math.max(0, totalUnits - doneAll);
+  var rs = routineStats(monthStartOf(dateStr), monthEndLimit(dateStr));
   $('monthNote').textContent = ms.label + '에 ' + ms.units + '단원 완료 · 남은 단원 ' + remainUnits
-    + '개, 목표(2027. 2. 28)까지 ' + left + '일. 매월 1일에 여기서 한 번만 확인하면 돼.';
+    + '개, 목표(2027. 2. 28)까지 ' + left + '일.'
+    + (rs.days ? ' 영어 매일 루틴 ' + rs.done + '/' + rs.days + '일.' : '')
+    + ' 매월 1일에 여기서 한 번만 확인하면 돼.';
 
   // 로드맵
   var phases = [
@@ -2918,6 +3117,13 @@ window.PlannerCore = {
   blankState: blankState, resetState: resetState, beforeStart: beforeStart,
   ddayText: ddayText, startDate: function(){ return CFG.start; },
   isNewPlan: isNewPlan, isPlusPlan: isPlusPlan, dayLimit: dayLimit, weekLimitFor: weekLimitFor,
+  isEngDailyPlan: isEngDailyPlan, cutoverEngDaily: CFG.cutoverEngDaily,
+  engUnitKind: engUnitKind, isGrammarUnit: isGrammarUnit, isDailyCoveredUnit: isDailyCoveredUnit,
+  grammarSlotOpen: grammarSlotOpen, englishNextUnitIdx: englishNextUnitIdx,
+  grammarPaceInfo: grammarPaceInfo, routineTasks: routineTasks, routineDoneOn: routineDoneOn,
+  routineStats: routineStats, ROUTINE_ENG_ID: ROUTINE_ENG_ID,
+  progressUnitsTotal: progressUnitsTotal, subjectTargetUnits: subjectTargetUnits,
+  studiedUnitCount: studiedUnitCount, monthStartOf: monthStartOf,
   paceLong: paceLong, paceShort: paceShort,
   renderToday: renderToday, setViewDate: function(d){ viewDate = d; },
   accuracyOf: accuracy
