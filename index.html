@@ -2212,7 +2212,8 @@ function englishPaceHTML(dateStr){
     : '문법 ' + g.total + ' / ' + g.total + '단원 완료';
   return '<div class="subj-meta" style="color:#8C7FA0">' + esc(line) + '</div>';
 }
-function accuracy(){  var q = 0, c = 0;
+function accuracy(){
+  var q = 0, c = 0;
   loadState().records.forEach(function(r){
     if (typeof r.questions === 'number' && r.questions > 0 && typeof r.correct === 'number') {
       q += r.questions; c += Math.min(r.correct, r.questions);
