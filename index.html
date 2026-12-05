@@ -652,6 +652,7 @@ var CFG = {
   cutover: '2026-11-23',          // 이날부터 새 배분 적용 (그 전날까지는 윤서 님이 원래 보던 계획 그대로)
   cutoverPlus: '2026-11-25',      // 이날부터 1월 말 1회독 배분 — 평일 60분 · 주말 120분
   cutoverEngDaily: '2026-12-06',  // 이날부터 영어 문법은 주 2회(월·금) 천천히 · 독해/생활영어는 매일 1문제 루틴
+  cutoverReal: '2026-12-06',      // 이날부터 '현실 배분' — 1단원 45분 · 평일 1단원 · 주말 3단원 · 복습 하루 최대 2개
   engGrammarDays: [1, 5],         // 문법 슬롯 요일 (0=일) — 월·금, 하루 최대 1단원
   dailyEngMin: 5,                 // 매일 영어 독해 1문제 + 생활영어 1문제 (가볍게 5분)
   target: '2027-02-28',
@@ -661,8 +662,14 @@ var CFG = {
   weekLimitPlus: 540,             // 11-25부터 주간 9시간 (60×5 + 120×2)
   // 12-06부터는 매일 '영어 독해 1 + 생활영어 1문제' 5분 루틴이 더해진다.
   // 진도 시간은 그대로 60·120분이고, 루틴 5분만큼만 한도를 올렸다(5×5 + 5×2 = 35분 더 = 주 575분).
-  limitsEngDaily: [125, 65, 65, 65, 65, 65, 125],  // 12-06부터 일~토 (분)
-  weekLimitEngDaily: 575,         // 12-06부터 주간 9시간 35분 (65×5 + 125×2)
+  limitsEngDaily: [125, 65, 65, 65, 65, 65, 125],  // 12-06 영어 개편 단계(같은 날 현실 배분으로 넘어가 화면에는 안 쓰임)
+  weekLimitEngDaily: 575,
+  // 12-06부터 현실 배분: 1단원 45분 기준. 평일 1단원(45) + 매일 루틴(5) = 50분 · 주말 3단원(135) + 5 = 140분 · 주 530분.
+  unitMinReal: 45,                // 12-06부터 신규 진도 1단원 = 45분(한 과목 30분이 아니라 45~50분 걸린다는 피드백)
+  limitsReal: [140, 50, 50, 50, 50, 50, 140],   // 12-06부터 일~토 (분) — 평일 1단원 · 주말 3단원 + 매일 루틴 5분
+  weekLimitReal: 530,             // 평일 50×5 + 주말 140×2 = 주 8시간 50분 (진도 11단원/주)
+  reviewCapReal: 2,               // 12-06부터 하루에 뜨는 복습(today+late 합계) 최대 2개
+  reviewStepsReal: [7],           // 12-06부터 단원당 복습은 D+7 한 번 — 11단원/주라 하루 1~2개로 유지된다(깊은 반복은 플래시카드 앱)
   // 2026-11-22까지의 기존 배분 — 오늘 화면이 바뀌지 않도록 그대로 둔다
   limitsLegacy: [60, 30, 30, 30, 30, 30, 60],   // 일~토 (분) — 평일 30분 · 주말 60분
   weekLimitLegacy: 270,           // 주간 4시간 30분 (30×5 + 60×2)
@@ -678,9 +685,9 @@ var CFG = {
   },
   unitMin: { korean: 25, english: 25, ethics: 30, sociology: 30, history: 30 },
   reviewMin: { 1: 7, 3: 8, 7: 10, 14: 12, 30: 15 },
-  reviewSteps: [1, 3, 7, 14, 30],
+  reviewSteps: [1, 3, 7, 14, 30],   // 12-05까지 쓰던 복습 간격
   weakMin: 15,
-  maxOverduePerDay: 2,
+  maxOverduePerDay: 2,            // 12-05까지: 밀린 복습을 하루 2건까지
   // 새 배분(cutover 이후)에서는 복습을 간격복습 플래시카드 앱(yunseodo08-eng.github.io/-/cards/)에서 돌린다.
   // 플래너에서는 오늘 할 복습을 참고 목록으로만 보여 주고, 신규 진도 시간 예산(11-25부터 평일 60·주말 120분)은 깎지 않는다.
   reviewOffBudget: true,
@@ -694,18 +701,27 @@ var CFG = {
 function isNewPlan(dateStr){ return dateStr >= CFG.cutover; }
 function isPlusPlan(dateStr){ return dateStr >= CFG.cutoverPlus; }
 function isEngDailyPlan(dateStr){ return dateStr >= CFG.cutoverEngDaily; }
+function isRealPlan(dateStr){ return dateStr >= CFG.cutoverReal; }
+// 신규 진도 1단원 소요 시간 — 12-06부터는 과목 관계없이 45분
+function unitMinutes(subjectId, dateStr){
+  if (dateStr && isRealPlan(dateStr)) return CFG.unitMinReal;
+  return CFG.unitMin[subjectId];
+}
 function weekLimitFor(dateStr){
+  if (isRealPlan(dateStr)) return CFG.weekLimitReal;
   if (isEngDailyPlan(dateStr)) return CFG.weekLimitEngDaily;
   if (isPlusPlan(dateStr)) return CFG.weekLimitPlus;
   return isNewPlan(dateStr) ? CFG.weekLimit : CFG.weekLimitLegacy;
 }
 // 그날 기준 '평일 몇 분 · 주말 몇 분'인지 — 화면·주간 점검 문구에 쓴다
 function paceLong(dateStr){
+  if (isRealPlan(dateStr)) return '평일 하루 1단원 45분(매일 루틴 5분 포함 50분), 주말 3단원 135분(140분)';
   if (isEngDailyPlan(dateStr)) return '평일 하루 60분(매일 루틴 5분 포함 65분), 주말 120분(125분)';
   if (isPlusPlan(dateStr)) return '평일 하루 60분, 주말 120분';
   return isNewPlan(dateStr) ? '평일 하루 30분, 주말 90분' : '평일 하루 30분, 주말 60분';
 }
 function paceShort(dateStr){
+  if (isRealPlan(dateStr)) return '평일 50분(진도 45 + 매일 루틴 5) · 주말 140분(진도 135 + 5)';
   if (isEngDailyPlan(dateStr)) return '평일 65분 · 주말 125분 (진도 60·120 + 매일 루틴 5)';
   if (isPlusPlan(dateStr)) return '평일 60분 · 주말 120분';
   return isNewPlan(dateStr) ? '평일 30분 · 주말 90분' : '평일 30분 · 주말 60분';
@@ -1292,15 +1308,21 @@ function idxWeekMinutes(idx, dateStr){
 
 /* ---------- 간격복습 ---------- */
 function reviewItems(uptoDate, asOf){ return reviewItemsIdx(planIndex(), uptoDate, asOf); }
+// 그날 보여 줄 복습 간격 — 12-05까지는 D+1·3·7·14·30, 12-06부터는 단원당 D+7 한 번
+function reviewStepsFor(uptoDate){
+  return isRealPlan(uptoDate) ? CFG.reviewStepsReal : CFG.reviewSteps;
+}
 function reviewItemsIdx(idx, uptoDate, asOf){
-  var out = [];
+  var out = [], steps = reviewStepsFor(uptoDate), real = isRealPlan(uptoDate);
   Object.keys(idx.first).forEach(function(uid){
     var base = idx.first[uid];
     if (asOf && !(base < asOf)) return;          // 그날 시작 시점에 아직 학습 전이면 복습도 없다
     var u = unitById(uid);
     if (!u) return;
-    CFG.reviewSteps.forEach(function(step){
+    steps.forEach(function(step){
       var due = addDays(base, step);
+      // 12-06부터: 예전 간격으로 잡혔던 복습 중 이미 지나간 것은 새 일정에서 뺀다(하루 2개 상한이 실제로 지켜지도록)
+      if (real && due < CFG.cutoverReal) return;
       var rk = uid + '|' + step;
       var doneDate = idx.firstRev[rk] || null;
       var done = (doneDate && (!asOf || doneDate < asOf)) ? idx.firstRevRec[rk] : null;
@@ -1335,8 +1357,9 @@ function reviewDoneRate(uptoDate){
    6. 오늘 계획 생성
    ========================================================= */
 function dayLimit(dateStr){
-  var table = isEngDailyPlan(dateStr) ? CFG.limitsEngDaily
-    : (isPlusPlan(dateStr) ? CFG.limitsPlus : (isNewPlan(dateStr) ? CFG.limits : CFG.limitsLegacy));
+  var table = isRealPlan(dateStr) ? CFG.limitsReal
+    : (isEngDailyPlan(dateStr) ? CFG.limitsEngDaily
+    : (isPlusPlan(dateStr) ? CFG.limitsPlus : (isNewPlan(dateStr) ? CFG.limits : CFG.limitsLegacy)));
   return table[weekdayOf(dateStr)];
 }
 function weekStartOf(dateStr){
@@ -1451,7 +1474,7 @@ function nextCarryQueue(queue, plan, d, idx){
 
 /* ---------- 매일 루틴 : 영어 독해 1문제 + 생활영어 1문제 (2026-12-06부터) ----------
    윤서 님이 직접 문제지로 풀기 때문에 교재 독해력·생활영어 단원 대신 매일 이 한 줄을 체크한다.
-   5분짜리라 그날 신규 진도 시간(평일 60·주말 120분) 안에 들어가고, 체크하면 그날 기록에 남아
+   5분짜리라 그날 신규 진도 시간(12-06부터 평일 50·주말 140분) 안에 들어가고, 체크하면 그날 기록에 남아
    사용 시간·이번 달 기록에도 그대로 더해진다. */
 function routineTasks(d){
   if (!isEngDailyPlan(d)) return [];
@@ -1496,7 +1519,7 @@ function buildDayPlan(d, queue, idx){
       grammarUsedToday = 1;
       var gHead = (idxDoneUnits(idx, 'english', asOf) === 0) ? ' 신규 진도 · ' : ' 이어서 · ';
       add({ id: 'new:' + gUnit.id + '@' + d, type: 'new', kind: 'study',
-            subject: 'english', unitId: gUnit.id, label: gUnit.label, minutes: CFG.unitMin.english,
+            subject: 'english', unitId: gUnit.id, label: gUnit.label, minutes: unitMinutes('english', d),
             title: '영어' + gHead + gUnit.secTitle,
             detail: newTaskDetail(gUnit) + ' · 문법은 주 2회(월·금)만 천천히', badge: '' });
     }
@@ -1509,41 +1532,44 @@ function buildDayPlan(d, queue, idx){
     if (!b || !b.unitId) return;
     if (planDoneBy(idx, b, d, true)) return;     // 그날 시작 전에 이미 기록이 있으면 안 올라온다
     if (b.kind === 'study') carriedSubjects[b.subject] = 1;
+    // 12-06부터는 이월된 진도도 같은 45분 기준으로 바뀐다 — 그래야 밀린 양이 많아도
+    // 그날 양이 평일 1단원 처럼 유지된다(한 단원에 45~50분 걸린다는 피드백 그대로).
+    var cMin = (isRealPlan(d) && b.kind === 'study' && b.type !== 'weak') ? unitMinutes(b.subject, d) : b.minutes;
     add({
       id: b.id, type: b.type, kind: b.kind, subject: b.subject, unitId: b.unitId,
-      step: b.step || null, label: b.label, minutes: b.minutes, title: b.title,
-      estMin: b.estMin || null, offBudget: !!b.offBudget,
+      step: b.step || null, label: b.label, minutes: cMin, title: b.title,
+      estMin: (isRealPlan(d) && b.kind === 'study' && b.type !== 'weak') ? null : (b.estMin || null),
+      offBudget: !!b.offBudget,
       detail: b.kind === 'review' ? b.detail
         : b.detail + ' · ' + fmtShort(q.origin) + '에 못 한 거라 오늘 먼저 올라왔어',
       badge: '이월', carried: q.origin
     });
   });
 
-  // ② 그날 예정 복습 → ③ 밀린 복습(하루 최대 2건)
+  // ② 그날 예정 복습 → ③ 밀린 복습
   //    새 배분(11/23~)에서는 복습이 플래시카드 앱에서 돌리는 '참고 일정'이라 신규 진도 시간 예산을 깎지 않는다(0분).
   //    기존 날짜(11-22까지)에서는 예전처럼 복습 시간이 그날 예산에 들어간다.
+  //    12-06부터는 오늘 복습을 먼저 최대 2개, 자리가 남을 때만 밀린 복습으로 채워 하루 합계가 2개를 넘지 않는다.
   var items = reviewItemsIdx(idx, d, asOf);
+  var real = isRealPlan(d);
   function revMinutes(it){ return fresh ? 0 : CFG.reviewMin[it.step]; }
-  items.filter(function(i){ return i.status === 'today'; }).forEach(function(it){
-    add({ id: 'rev:' + it.unitId + ':' + it.step + ':' + it.due, type: 'review', kind: 'review',
+  var revAdded = 0;
+  function addReview(it, lateIt){
+    if (real && revAdded >= CFG.reviewCapReal) return;      // 하루 최대 2개 상한
+    var ok = add({ id: 'rev:' + it.unitId + ':' + it.step + ':' + it.due, type: 'review', kind: 'review',
           subject: it.subject, unitId: it.unitId, step: it.step, due: it.due, label: it.label,
-          minutes: revMinutes(it), estMin: CFG.reviewMin[it.step], offBudget: fresh,
-          title: 'D+' + it.step + ' 복습 · ' + unitById(it.unitId).secTitle,
-          detail: reviewTaskDetail(it) + (fresh ? ' · 플래시카드 앱에서 돌리기' : ''),
-          badge: it.weak ? '보충 필요' : '' });
-  });
+          minutes: revMinutes(it), estMin: CFG.reviewMin[it.step] || 10, offBudget: fresh,
+          title: (lateIt ? '밀린 ' : '') + 'D+' + it.step + ' 복습 · ' + unitById(it.unitId).secTitle,
+          detail: reviewTaskDetail(it) + (lateIt ? ' (원래 ' + fmtShort(it.due) + ' 예정)' : '')
+            + (fresh ? ' · 플래시카드 앱에서 돌리기' : ''),
+          badge: lateIt ? '지연' : (it.weak ? '보충 필요' : '') });
+    if (ok) revAdded++;
+  }
+  items.filter(function(i){ return i.status === 'today'; }).forEach(function(it){ addReview(it, false); });
   items.filter(function(i){ return i.status === 'late'; })
        .sort(function(a, b){ return a.due < b.due ? -1 : 1; })
-       .slice(0, CFG.maxOverduePerDay)
-       .forEach(function(it){
-    add({ id: 'rev:' + it.unitId + ':' + it.step + ':' + it.due, type: 'review', kind: 'review',
-          subject: it.subject, unitId: it.unitId, step: it.step, due: it.due, label: it.label,
-          minutes: revMinutes(it), estMin: CFG.reviewMin[it.step], offBudget: fresh,
-          title: '밀린 D+' + it.step + ' 복습 · ' + unitById(it.unitId).secTitle,
-          detail: reviewTaskDetail(it) + ' (원래 ' + fmtShort(it.due) + ' 예정)'
-            + (fresh ? ' · 플래시카드 앱에서 돌리기' : ''),
-          badge: '지연' });
-  });
+       .slice(0, real ? CFG.reviewCapReal : CFG.maxOverduePerDay)
+       .forEach(function(it){ addReview(it, true); });
 
   // ③-2 취약 보충 (15분) — 새 배분에서는 밀린 것부터 보수하는 게 먼저라 신규 진도보다 앞에 두고,
   //      기존 날짜에서는 예전 순서대로 신규 진도 뒤에 붙인다.
@@ -1561,7 +1587,7 @@ function buildDayPlan(d, queue, idx){
             badge: '취약' });
     });
   }
-  if (fresh) addWeak();
+  if (fresh && !real) addWeak();
 
   // ④ 그날 요일의 신규 진도 — CFG.alloc은 '무엇을 먼저 볼지' 우선순위로만 쓰고
   //    (배분 시작 과목은 주마다 회전), 끝난 과목·남는 시간은 미완료 단원이 남은 과목으로 채운다.
@@ -1598,7 +1624,7 @@ function buildDayPlan(d, queue, idx){
         ? englishNextUnitIdx(idx, assigned, asOf, d, grammarUsedToday)
         : nextUnitForIdx(idx, sid, assigned, asOf, d);
       if (!u) continue;
-      var mins = CFG.unitMin[sid];
+      var mins = unitMinutes(sid, d);
       if (fresh && mins > budget) continue;       // 새 배분: 오늘 남은 시간에 안 들어가면 다음 과목/다음 날로
       assigned[u.id] = 1;
       var isGram = sid === 'english' && isGrammarUnit(u);
@@ -1612,7 +1638,7 @@ function buildDayPlan(d, queue, idx){
     }
     if (!gotInRound) break;
   }
-  if (!fresh) addWeak();
+  if (!fresh || real) addWeak();   // 12-06부터는 그날 진도·루틴을 다 넣고 남는 시간에만 보충
 
   // 그날 이미 한 것(체크·기록)은 목록에서 빼지 않고 체크된 상태로 남긴다
   tasks.forEach(function(t){ t.done = planDoneOn(idx, t, d); });
@@ -2046,7 +2072,7 @@ function taskFromId(id, dateStr){
     var nu = unitById(m[1]);
     if (!nu) return null;
     return { id: id, kind: 'study', subject: nu.subject, unitId: nu.id,
-             step: null, minutes: CFG.unitMin[nu.subject], label: nu.label };
+             step: null, minutes: unitMinutes(nu.subject, dateStr), label: nu.label };
   }
   m = /^weak:(.+)@(\d{4}-\d{2}-\d{2})$/.exec(id);
   if (m) {
@@ -2171,7 +2197,8 @@ function weeklyText(dateStr){
   L.push('[다음 주 우선순위]');
   L.push('1) 취약 단원 보충 복습 먼저');
   if (isNewPlan(dateStr)) {
-    L.push('2) 밀린 복습은 하루 ' + CFG.maxOverduePerDay + '건까지만 (플래시카드 앱 · 진도 시간에 안 들어감)');
+    L.push('2) 복습은 ' + (isRealPlan(dateStr) ? '하루 최대 ' + CFG.reviewCapReal + '개' : '밀린 것 하루 ' + CFG.maxOverduePerDay + '건까지')
+      + ' (플래시카드 앱 · 진도 시간에 안 들어감)');
     L.push('3) 신규 진도는 ' + paceShort(dateStr) + ' 안에서');
   } else {
     L.push('2) 밀린 복습은 하루 ' + CFG.maxOverduePerDay + '건까지만 (복습 시간은 그날 예산에 포함)');
@@ -2523,9 +2550,20 @@ function renderReview(){
 
   var html = '';
   if (!items.length) {
-    html = '<p class="empty">아직 완료 보고된 단원이 없어서 복습 일정도 없어. 학습을 기록하면 그날부터 D+1·3·7·14·30이 자동으로 생겨.</p>';
+    html = '<p class="empty">아직 완료 보고된 단원이 없어서 복습 일정도 없어. 학습을 기록하면 그날부터 '
+      + (isRealPlan(dateStr) ? 'D+7에 한 번씩' : 'D+1·3·7·14·30이') + ' 자동으로 생겨.</p>';
   } else {
-    if (late.length) html += '<p class="sec-label">지연</p>' + late.map(function(i){ return row(i); }).join('');
+    // 12-06부터는 지연 복습도 하루 2개까지만 보여 준다 — 오늘 계획과 같은 상한
+    var lateCap = isRealPlan(dateStr) ? CFG.reviewCapReal : late.length;
+    var lateShown = late.slice(0, lateCap);
+    var lateHidden = late.length - lateShown.length;
+    if (late.length) {
+      html += '<p class="sec-label">지연</p>' + lateShown.map(function(i){ return row(i); }).join('');
+      if (lateHidden > 0) {
+        html += '<p class="empty">지연 복습 ' + late.length + '건 중 ' + lateCap
+          + '건만 올라와. 나머지 ' + lateHidden + '건은 다음 날로 넘어가니까 오늘 다 할 필요 없어.</p>';
+      }
+    }
     if (today.length) html += '<p class="sec-label">오늘</p>' + today.map(function(i){ return row(i); }).join('');
     if (soon.length) html += '<p class="sec-label">예정</p>' + soon.map(function(i){ return row(i); }).join('');
     var doneShown = done.slice(-6).reverse();
@@ -3119,6 +3157,8 @@ window.PlannerCore = {
   ddayText: ddayText, startDate: function(){ return CFG.start; },
   isNewPlan: isNewPlan, isPlusPlan: isPlusPlan, dayLimit: dayLimit, weekLimitFor: weekLimitFor,
   isEngDailyPlan: isEngDailyPlan, cutoverEngDaily: CFG.cutoverEngDaily,
+  isRealPlan: isRealPlan, cutoverReal: CFG.cutoverReal, unitMinutes: unitMinutes,
+  reviewStepsFor: reviewStepsFor,
   engUnitKind: engUnitKind, isGrammarUnit: isGrammarUnit, isDailyCoveredUnit: isDailyCoveredUnit,
   grammarSlotOpen: grammarSlotOpen, englishNextUnitIdx: englishNextUnitIdx,
   grammarPaceInfo: grammarPaceInfo, routineTasks: routineTasks, routineDoneOn: routineDoneOn,
