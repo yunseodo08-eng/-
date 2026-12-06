@@ -651,9 +651,11 @@ var CFG = {
   start: '2026-11-18',            // Day 1 (수) — 그 전날까지는 '시작 전' 준비 화면
   cutover: '2026-11-23',          // 이날부터 새 배분 적용 (그 전날까지는 윤서 님이 원래 보던 계획 그대로)
   cutoverPlus: '2026-11-25',      // 이날부터 1월 말 1회독 배분 — 평일 60분 · 주말 120분
-  cutoverEngDaily: '2026-12-06',  // 이날부터 영어 문법은 주 2회(월·금) 천천히 · 독해/생활영어는 매일 1문제 루틴
+  cutoverEngDaily: '2026-12-06',  // 이날부터 영어 문법은 매일 3쪽씩(15분) · 독해/생활영어는 매일 1문제 루틴
   cutoverReal: '2026-12-06',      // 이날부터 '현실 배분' — 1단원 45분 · 평일 1단원 · 주말 3단원 (복습은 예전 그대로)
-  engGrammarDays: [1, 5],         // 문법 슬롯 요일 (0=일) — 월·금, 하루 최대 1단원
+  engGrammarDays: [0, 1, 2, 3, 4, 5, 6],  // 문법 슬롯 요일 (0=일) — 2026-12-06부터 매일, 하루 1파트(3쪽)
+  grammarPartMin: 15,             // 문법 1파트(3쪽) = 15분 — 정규 진도 1단원(45분) 예산을 깎지 않게 따로 잡는다
+  grammarPagesPer: 3,             // 문법 1파트 = 3쪽(123쪽을 40파트로: 3쪽×37 + 4쪽×3)
   dailyEngMin: 5,                 // 매일 영어 독해 1문제 + 생활영어 1문제 (가볍게 5분)
   target: '2027-02-28',
   limits: [90, 30, 30, 30, 30, 30, 90],    // 11-23~11-24 배분 일~토 (분) — 평일 30분 · 주말 90분
@@ -664,10 +666,12 @@ var CFG = {
   // 진도 시간은 그대로 60·120분이고, 루틴 5분만큼만 한도를 올렸다(5×5 + 5×2 = 35분 더 = 주 575분).
   limitsEngDaily: [125, 65, 65, 65, 65, 65, 125],  // 12-06 영어 개편 단계(같은 날 현실 배분으로 넘어가 화면에는 안 쓰임)
   weekLimitEngDaily: 575,
-  // 12-06부터 현실 배분: 1단원 45분 기준. 평일 1단원(45) + 매일 루틴(5) = 50분 · 주말 3단원(135) + 5 = 140분 · 주 530분.
+  // 12-06부터 현실 배분: 1단원 45분 기준. 평일 1단원(45) + 문법 3쪽(15) + 매일 루틴(5) = 65분 ·
+  // 주말 3단원(135) + 문법(15) + 5 = 155분 · 주 10시간 35분(635분). 문법 15분은 한도에 더해 두어
+  // 정규 진도 1단원(평일)·3단원(주말) 예산은 그대로다(문법은 매일 조금씩 — 2026-12-06 윤서 님 요청).
   unitMinReal: 45,                // 12-06부터 신규 진도 1단원 = 45분(한 과목 30분이 아니라 45~50분 걸린다는 피드백)
-  limitsReal: [140, 50, 50, 50, 50, 50, 140],   // 12-06부터 일~토 (분) — 평일 1단원 · 주말 3단원 + 매일 루틴 5분
-  weekLimitReal: 530,             // 평일 50×5 + 주말 140×2 = 주 8시간 50분 (진도 11단원/주)
+  limitsReal: [155, 65, 65, 65, 65, 65, 155],   // 12-06부터 일~토 (분) — 평일 1단원 + 문법 3쪽 + 매일 루틴 5분
+  weekLimitReal: 635,             // 평일 65×5 + 주말 155×2 = 주 10시간 35분 (진도 11단원 + 문법 7파트/주)
   // 2026-11-22까지의 기존 배분 — 오늘 화면이 바뀌지 않도록 그대로 둔다
   limitsLegacy: [60, 30, 30, 30, 30, 30, 60],   // 일~토 (분) — 평일 30분 · 주말 60분
   weekLimitLegacy: 270,           // 주간 4시간 30분 (30×5 + 60×2)
@@ -713,13 +717,13 @@ function weekLimitFor(dateStr){
 }
 // 그날 기준 '평일 몇 분 · 주말 몇 분'인지 — 화면·주간 점검 문구에 쓴다
 function paceLong(dateStr){
-  if (isRealPlan(dateStr)) return '평일 하루 1단원 45분(매일 루틴 5분 포함 50분), 주말 3단원 135분(140분)';
+  if (isRealPlan(dateStr)) return '평일 하루 1단원 45분 + 문법 3쪽 15분 + 매일 루틴 5분(65분), 주말 3단원 135분 + 문법 15분 + 5분(155분)';
   if (isEngDailyPlan(dateStr)) return '평일 하루 60분(매일 루틴 5분 포함 65분), 주말 120분(125분)';
   if (isPlusPlan(dateStr)) return '평일 하루 60분, 주말 120분';
   return isNewPlan(dateStr) ? '평일 하루 30분, 주말 90분' : '평일 하루 30분, 주말 60분';
 }
 function paceShort(dateStr){
-  if (isRealPlan(dateStr)) return '평일 50분(진도 45 + 매일 루틴 5) · 주말 140분(진도 135 + 5)';
+  if (isRealPlan(dateStr)) return '평일 65분(진도 45 + 문법 15 + 매일 루틴 5) · 주말 155분(진도 135 + 15 + 5)';
   if (isEngDailyPlan(dateStr)) return '평일 65분 · 주말 125분 (진도 60·120 + 매일 루틴 5)';
   if (isPlusPlan(dateStr)) return '평일 60분 · 주말 120분';
   return isNewPlan(dateStr) ? '평일 30분 · 주말 90분' : '평일 30분 · 주말 60분';
@@ -769,27 +773,47 @@ var SUBJECTS = [
     rows: [
       ['제1장 어휘 및 숙어', null],
       ['제2장 문법과 구조', '제1절 구두점'],
-      // 제2절 문법(교재 80~202p · 123쪽)은 한 번에 25분에 못 들어가서 6쪽 안팎씩 20개 단원으로 나눴다(2026-11-29)
-      ['제2장 문법과 구조', '제2절 문법 (1/20 · 80~85p)'],
-      ['제2장 문법과 구조', '제2절 문법 (2/20 · 86~91p)'],
-      ['제2장 문법과 구조', '제2절 문법 (3/20 · 92~97p)'],
-      ['제2장 문법과 구조', '제2절 문법 (4/20 · 98~103p)'],
-      ['제2장 문법과 구조', '제2절 문법 (5/20 · 104~109p)'],
-      ['제2장 문법과 구조', '제2절 문법 (6/20 · 110~115p)'],
-      ['제2장 문법과 구조', '제2절 문법 (7/20 · 116~121p)'],
-      ['제2장 문법과 구조', '제2절 문법 (8/20 · 122~127p)'],
-      ['제2장 문법과 구조', '제2절 문법 (9/20 · 128~133p)'],
-      ['제2장 문법과 구조', '제2절 문법 (10/20 · 134~139p)'],
-      ['제2장 문법과 구조', '제2절 문법 (11/20 · 140~145p)'],
-      ['제2장 문법과 구조', '제2절 문법 (12/20 · 146~151p)'],
-      ['제2장 문법과 구조', '제2절 문법 (13/20 · 152~157p)'],
-      ['제2장 문법과 구조', '제2절 문법 (14/20 · 158~163p)'],
-      ['제2장 문법과 구조', '제2절 문법 (15/20 · 164~169p)'],
-      ['제2장 문법과 구조', '제2절 문법 (16/20 · 170~175p)'],
-      ['제2장 문법과 구조', '제2절 문법 (17/20 · 176~181p)'],
-      ['제2장 문법과 구조', '제2절 문법 (18/20 · 182~188p)'],
-      ['제2장 문법과 구조', '제2절 문법 (19/20 · 189~195p)'],
-      ['제2장 문법과 구조', '제2절 문법 (20/20 · 196~202p)'],
+      // 제2절 문법(교재 80~202p · 123쪽)은 매일 조금씩 하려고 3쪽씩 40파트로 다시 나눴다(2026-12-06 · 3쪽×37 + 4쪽×3 = 123쪽)
+      ['제2장 문법과 구조', '제2절 문법 (1/40 · 80~82p)'],
+      ['제2장 문법과 구조', '제2절 문법 (2/40 · 83~85p)'],
+      ['제2장 문법과 구조', '제2절 문법 (3/40 · 86~88p)'],
+      ['제2장 문법과 구조', '제2절 문법 (4/40 · 89~91p)'],
+      ['제2장 문법과 구조', '제2절 문법 (5/40 · 92~94p)'],
+      ['제2장 문법과 구조', '제2절 문법 (6/40 · 95~97p)'],
+      ['제2장 문법과 구조', '제2절 문법 (7/40 · 98~100p)'],
+      ['제2장 문법과 구조', '제2절 문법 (8/40 · 101~103p)'],
+      ['제2장 문법과 구조', '제2절 문법 (9/40 · 104~106p)'],
+      ['제2장 문법과 구조', '제2절 문법 (10/40 · 107~109p)'],
+      ['제2장 문법과 구조', '제2절 문법 (11/40 · 110~112p)'],
+      ['제2장 문법과 구조', '제2절 문법 (12/40 · 113~115p)'],
+      ['제2장 문법과 구조', '제2절 문법 (13/40 · 116~118p)'],
+      ['제2장 문법과 구조', '제2절 문법 (14/40 · 119~121p)'],
+      ['제2장 문법과 구조', '제2절 문법 (15/40 · 122~124p)'],
+      ['제2장 문법과 구조', '제2절 문법 (16/40 · 125~127p)'],
+      ['제2장 문법과 구조', '제2절 문법 (17/40 · 128~130p)'],
+      ['제2장 문법과 구조', '제2절 문법 (18/40 · 131~133p)'],
+      ['제2장 문법과 구조', '제2절 문법 (19/40 · 134~136p)'],
+      ['제2장 문법과 구조', '제2절 문법 (20/40 · 137~139p)'],
+      ['제2장 문법과 구조', '제2절 문법 (21/40 · 140~142p)'],
+      ['제2장 문법과 구조', '제2절 문법 (22/40 · 143~145p)'],
+      ['제2장 문법과 구조', '제2절 문법 (23/40 · 146~148p)'],
+      ['제2장 문법과 구조', '제2절 문법 (24/40 · 149~151p)'],
+      ['제2장 문법과 구조', '제2절 문법 (25/40 · 152~154p)'],
+      ['제2장 문법과 구조', '제2절 문법 (26/40 · 155~157p)'],
+      ['제2장 문법과 구조', '제2절 문법 (27/40 · 158~160p)'],
+      ['제2장 문법과 구조', '제2절 문법 (28/40 · 161~163p)'],
+      ['제2장 문법과 구조', '제2절 문법 (29/40 · 164~166p)'],
+      ['제2장 문법과 구조', '제2절 문법 (30/40 · 167~169p)'],
+      ['제2장 문법과 구조', '제2절 문법 (31/40 · 170~172p)'],
+      ['제2장 문법과 구조', '제2절 문법 (32/40 · 173~175p)'],
+      ['제2장 문법과 구조', '제2절 문법 (33/40 · 176~178p)'],
+      ['제2장 문법과 구조', '제2절 문법 (34/40 · 179~181p)'],
+      ['제2장 문법과 구조', '제2절 문법 (35/40 · 182~184p)'],
+      ['제2장 문법과 구조', '제2절 문법 (36/40 · 185~187p)'],
+      ['제2장 문법과 구조', '제2절 문법 (37/40 · 188~190p)'],
+      ['제2장 문법과 구조', '제2절 문법 (38/40 · 191~194p)'],
+      ['제2장 문법과 구조', '제2절 문법 (39/40 · 195~198p)'],
+      ['제2장 문법과 구조', '제2절 문법 (40/40 · 199~202p)'],
       ['제3장 독해력', '제1절 대의 파악'],
       ['제3장 독해력', '제2절 주제 파악'],
       ['제3장 독해력', '제3절 세부 사항 파악'],
@@ -1062,18 +1086,20 @@ function unitLabel(id, custom){
    3-2. 영어 스케줄 개편 (2026-12-06 ~)
    윤서 님 요청(12-05): "영어는 문법 좀 천천히 나가도 될 것 같아 대신 뒤에 독해랑
    생활영어는 매일 한문제씩 풀던가. 그냥 내가 문제지 풀거 플래너 스케줄만 바꿔줘"
-   · 문법(english-3 ~ english-22 · 20단원): 주 2회(월·금) 슬롯에 하루 최대 1단원씩만
-   · 독해력(english-23~29) · 생활영어(english-31): 매일 '문제지 1문제' 루틴으로 대체.
+   윤서 님 요청(12-06): "문법은 매일 조금씩 하는걸로 하고 문법 진도만 리셋해줘 제대로 안해서"
+   · 문법(english-3 ~ english-42 · 40파트): 12-06부터 매일 1파트(3쪽 · 15분) — 하루 예산에 15분을 더해
+     두어서 정규 진도 1단원(평일 45분)·3단원(주말 135분) 예산은 깎지 않는다.
+   · 독해력(english-43~49) · 생활영어(english-51): 매일 '문제지 1문제' 루틴으로 대체.
      단원 자체와 이미 쌓인 체크·기록은 그대로 두고, 새 진도 배정에서만 뺀다.
-   · 어휘·구두점(english-1·2)과 영작(english-30)은 그대로 배정
+   · 어휘·구두점(english-1·2)과 영작(english-50)은 그대로 배정
    ========================================================= */
 var ROUTINE_ENG_ID = 'daily:english';        // 매일 루틴을 기록에 남길 때 쓰는 단원 id(교재 단원 아님)
-var ENG_COVERED_IDX = { 22: 1, 23: 1, 24: 1, 25: 1, 26: 1, 27: 1, 28: 1, 30: 1 };  // english-23~29 · 31
+var ENG_COVERED_IDX = { 42: 1, 43: 1, 44: 1, 45: 1, 46: 1, 47: 1, 48: 1, 50: 1 };  // english-43~49 · 51
 function engUnitKind(u){
   if (!u || u.subject !== 'english') return null;
-  if (u.idx >= 2 && u.idx <= 21) return 'grammar';     // 제2절 문법 1/20 ~ 20/20
+  if (u.idx >= 2 && u.idx <= 41) return 'grammar';     // 제2절 문법 1/40 ~ 40/40
   if (ENG_COVERED_IDX[u.idx]) return 'covered';        // 독해력 7절 + 생활영어
-  if (u.idx === 29) return 'writing';                  // 제4장 영작
+  if (u.idx === 49) return 'writing';                  // 제4장 영작
   return 'basic';                                      // 어휘 및 숙어 · 구두점
 }
 function isGrammarUnit(u){ return engUnitKind(u) === 'grammar'; }
@@ -1111,7 +1137,7 @@ function studiedUnitCount(asOf){
   Object.keys(first).forEach(function(uid){ if (unitById(uid)) n++; });
   return n;
 }
-// 문법 남은 단원과 주 2회 페이스로 끝나는 날
+// 문법 남은 파트와 매일 1파트 페이스로 끝나는 날
 function grammarPaceInfo(fromDate){
   var first = firstStudyMap(), left = 0, doneN = 0;
   SUBJ_MAP.english.units.forEach(function(u){
@@ -1153,7 +1179,8 @@ var STATE_VERSION = 3;
 var memoryState = null;
 
 function blankState(){
-  return { version: STATE_VERSION, records: [], checks: {}, carry: {}, viewDate: null, ethicsSplit: 2, grammarSplit: 2, koreanSplit: 2 };
+  return { version: STATE_VERSION, records: [], checks: {}, carry: {}, viewDate: null,
+           ethicsSplit: 2, grammarSplit: 2, koreanSplit: 2, grammarReset20261206: true };
 }
 function loadState(){
   if (memoryState) return memoryState;
@@ -1455,6 +1482,10 @@ function nextCarryQueue(queue, plan, d, idx){
   function keep(t, origin){
     if (!t || !t.unitId) return;
     if (t.type === 'routine') return;            // 매일 루틴은 그날 새로 생긴다 — 이월하지 않는다
+    // 영어 문법은 2026-12-06부터 '매일 1파트(3쪽)' 슬롯이다. 못 한 날은 다음 날 그 자리에서
+    // 이어서 나가면 되니(다음 파트가 바로 올라온다) 이월하지 않는다 — 밀린 문법이 정규 진도 1단원
+    // 예산을 잡아먹지 않게 하기 위해서다.
+    if (isGrammarUnit(unitById(t.unitId))) return;
     // 새 배분 날짜로 넘어가면 복습은 이월하지 않는다 — 다음 날 '오늘/지연 복습'으로 다시 계산된다
     if (t.kind === 'review' && isNewPlan(addDays(d, 1))) return;
     var k = planTaskKey(t.kind, t.unitId, t.step);
@@ -1470,7 +1501,7 @@ function nextCarryQueue(queue, plan, d, idx){
 
 /* ---------- 매일 루틴 : 영어 독해 1문제 + 생활영어 1문제 (2026-12-06부터) ----------
    윤서 님이 직접 문제지로 풀기 때문에 교재 독해력·생활영어 단원 대신 매일 이 한 줄을 체크한다.
-   5분짜리라 그날 신규 진도 시간(12-06부터 평일 50·주말 140분) 안에 들어가고, 체크하면 그날 기록에 남아
+   5분짜리라 그날 신규 진도 시간(12-06부터 평일 65·주말 155분) 안에 들어가고, 체크하면 그날 기록에 남아
    사용 시간·이번 달 기록에도 그대로 더해진다. */
 function routineTasks(d){
   if (!isEngDailyPlan(d)) return [];
@@ -1505,8 +1536,8 @@ function buildDayPlan(d, queue, idx){
   // ⓩ 매일 루틴 — 영어 독해 1문제 + 생활영어 1문제 (2026-12-06부터 매일, 맨 위에)
   routineTasks(d).forEach(add);
 
-  // ⓩ-2 문법 슬롯(월·금) — 그날 문법 1단원을 이월 과제보다 먼저 확보한다.
-  //      미완료 과제가 밀려도 '문법 주 2회 천천히' 페이스가 흔들리지 않게 하기 위해서다.
+  // ⓩ-2 문법 슬롯(12-06부터 매일) — 그날 문법 1파트(3쪽 · 15분)를 이월 과제보다 먼저 확보한다.
+  //      문법 15분은 하루 한도에 더해 두었으니(평일 65·주말 155분) 정규 진도 1단원·3단원 예산은 깎이지 않는다.
   var assigned = {};
   var grammarUsedToday = 0;
   if (fresh && grammarSlotOpen(d)) {
@@ -1514,11 +1545,12 @@ function buildDayPlan(d, queue, idx){
     if (gUnit && isGrammarUnit(gUnit)) {
       assigned[gUnit.id] = 1;
       grammarUsedToday = 1;
-      var gHead = (idxDoneUnits(idx, 'english', asOf) === 0) ? ' 신규 진도 · ' : ' 이어서 · ';
       add({ id: 'new:' + gUnit.id + '@' + d, type: 'new', kind: 'study',
-            subject: 'english', unitId: gUnit.id, label: gUnit.label, minutes: unitMinutes('english', d),
-            title: '영어' + gHead + gUnit.secTitle,
-            detail: newTaskDetail(gUnit) + ' · 문법은 주 2회(월·금)만 천천히', badge: '' });
+            subject: 'english', unitId: gUnit.id, label: gUnit.label,
+            minutes: isRealPlan(d) ? CFG.grammarPartMin : unitMinutes('english', d),
+            title: '✏️ 영어 문법 · ' + gUnit.secTitle,
+            detail: '문법 3쪽만 · 교재 1회독 → 예문 소리 내어 읽기 → 확인문제 풀고 오답 표시 · 매일 조금씩',
+            badge: '매일' });
     }
   }
 
@@ -1622,17 +1654,19 @@ function buildDayPlan(d, queue, idx){
         ? englishNextUnitIdx(idx, assigned, asOf, d, grammarUsedToday)
         : nextUnitForIdx(idx, sid, assigned, asOf, d);
       if (!u) continue;
-      var mins = unitMinutes(sid, d);
+      var isGram = sid === 'english' && isGrammarUnit(u);
+      var mins = isGram ? (isRealPlan(d) ? CFG.grammarPartMin : unitMinutes(sid, d)) : unitMinutes(sid, d);
       if (fresh && mins > budget) continue;       // 새 배분: 오늘 남은 시간에 안 들어가면 다음 과목/다음 날로
       assigned[u.id] = 1;
-      var isGram = sid === 'english' && isGrammarUnit(u);
       if (isGram) grammarUsedToday++;
       var head = (round === 0 && idxDoneUnits(idx, sid, asOf) === 0) ? ' 신규 진도 · ' : ' 이어서 · ';
       if (add({ id: 'new:' + u.id + '@' + d, type: 'new', kind: 'study',
                 subject: sid, unitId: u.id, label: u.label,
                 minutes: mins,
-                title: SUBJ_MAP[sid].short + head + u.secTitle,
-                detail: newTaskDetail(u) + (isGram ? ' · 문법은 주 2회(월·금)만 천천히' : ''), badge: '' })) gotInRound++;
+                title: SUBJ_MAP[sid].short
+                  + (isGram ? ' · ✏️ 문법 · ' : head) + u.secTitle,
+                detail: newTaskDetail(u) + (isGram ? ' · 문법은 매일 3쪽씩 조금씩' : ''),
+                badge: isGram ? '매일' : '' })) gotInRound++;
     }
     if (!gotInRound) break;
   }
@@ -2025,6 +2059,82 @@ function migrateKoreanSplit(){
   saveState();
   return moved;
 }
+/* ---------- 영어 「제2절 문법」 40파트 + 문법 진도 1회 리셋 (2026-12-06, 앱 열 때 한 번) ----------
+   윤서 님 요청: "문법은 매일 조금씩 하는걸로 하고 문법 진도만 리셋해줘 제대로 안해서"
+   · 20파트(6쪽)를 40파트(3쪽)로 다시 나눴기 때문에 예전 20/20 뒤 단원(english-23~31 = 독해력·영작·생활영어)은
+     번호가 20씩 밀린다 → 저장된 기록·체크·carry의 id를 먼저 +20으로 옮긴다(english-23 → english-43 … english-31 → english-51).
+   · 그다음 문법 단원(english-3~42)의 기록·체크·carry만 지운다(진도 리셋). 다른 과목·다른 영어 단원은 건드리지 않는다.
+   · 순서가 중요하다: 번호를 먼저 옮기고 나서 지워야, 옮긴 독해·영작·생활영어 기록이 삭제 범위에 걸리지 않는다.
+     플래그(grammarReset20261206)로 최초 1회만 돌고, 새로고침해도 다시 돌지 않는다(리셋 뒤 새로 한 진도는 유지). */
+var GRAMMAR_RESET_FLAG = 'grammarReset20261206';
+var GRAMMAR_RESET_FROM = 3;      // 새 문법 1/40 = english-3
+var GRAMMAR_RESET_TO = 42;       // 새 문법 40/40 = english-42
+var GRAMMAR_RESET_SHIFT = 20;    // 40파트 - 20파트
+function isGrammarResetUnit(id){
+  var m = /^english-(\d+)$/.exec(String(id || ''));
+  if (!m) return false;
+  var n = Number(m[1]);
+  return n >= GRAMMAR_RESET_FROM && n <= GRAMMAR_RESET_TO;
+}
+function remapGrammarResetUnitId(id){
+  var m = /^english-(\d+)$/.exec(String(id || ''));
+  if (!m) return id;
+  var n = Number(m[1]);
+  if (n <= 22) return id;                     // 1·2 그대로, 3~22는 문법이라 리셋 대상
+  return 'english-' + (n + GRAMMAR_RESET_SHIFT);
+}
+function remapGrammarResetText(s){
+  return String(s == null ? '' : s).replace(/english-(\d+)/g, function(_, n){
+    return remapGrammarResetUnitId('english-' + n);
+  });
+}
+function textHasGrammarUnit(s){
+  var m = String(s == null ? '' : s).match(/english-\d+/g) || [];
+  return m.some(isGrammarResetUnit);
+}
+function migrateGrammarReset(){
+  var st = loadState();
+  if (st[GRAMMAR_RESET_FLAG]) return 0;
+  var moved = 0, removed = 0;
+  // 1) 뒤 단원 번호 옮기기(+20) — 기록·체크·carry 전부
+  (st.records || []).forEach(function(r){
+    if (!r) return;
+    var nu = remapGrammarResetUnitId(r.unitId);
+    if (nu !== r.unitId) { r.unitId = nu; moved++; }
+    if (r.taskId) r.taskId = remapGrammarResetText(r.taskId);
+  });
+  Object.keys(st.checks || {}).forEach(function(d){
+    var c = st.checks[d];
+    if (!c) return;
+    var out = {};
+    Object.keys(c).forEach(function(id){ out[remapGrammarResetText(id)] = c[id]; });
+    st.checks[d] = out;
+  });
+  Object.keys(st.carry || {}).forEach(function(k){
+    var v = st.carry[k];
+    var s = typeof v === 'string' ? v : JSON.stringify(v);
+    var nk = remapGrammarResetText(k);          // 먼저 번호를 옮긴 뒤에 문법인지 본다
+    var ns = remapGrammarResetText(s);
+    if (textHasGrammarUnit(nk) || textHasGrammarUnit(ns)) { delete st.carry[k]; return; }
+    if (nk !== k) delete st.carry[k];
+    st.carry[nk] = (typeof v === 'string') ? ns : JSON.parse(ns);
+  });
+  // 2) 문법(english-3~42) 기록·체크·carry만 지운다
+  st.records = (st.records || []).filter(function(r){
+    if (r && isGrammarResetUnit(r.unitId)) { removed++; return false; }
+    return true;
+  });
+  Object.keys(st.checks || {}).forEach(function(d){
+    var c = st.checks[d];
+    if (!c) return;
+    Object.keys(c).forEach(function(id){
+      if (textHasGrammarUnit(id)) { delete c[id]; removed++; }
+    });
+  });
+  st[GRAMMAR_RESET_FLAG] = true;
+  saveState();
+  return moved + removed;
+}
 // 예전 버전에서 checks만 켜져 있던 데이터를 기록으로 옮겨 준다(한 번만)
 function migrateChecks(){
   var st = loadState();
@@ -2172,7 +2282,7 @@ function weeklyText(dateStr){
     var g = grammarPaceInfo(dateStr);
     var rs = routineStats(ws, addDays(ws, 6));
     L.push('');
-    L.push('[영어 페이스] 문법 ' + g.done + '/' + g.total + '단원 · 주 2회(월·금)'
+    L.push('[영어 페이스] 문법 ' + g.done + '/' + g.total + '파트 · 매일 3쪽(15분)'
       + (g.finish ? ' → ' + fmtShort(g.finish) + ' 예상' : ''));
     L.push('[매일 루틴] 이번 주 ' + rs.done + '/' + rs.days + '일 (독해 1 + 생활영어 1문제)');
   }
@@ -2231,9 +2341,9 @@ function englishPaceHTML(dateStr){
   var g = grammarPaceInfo(dateStr);
   if (!g.total) return '';
   var line = g.left
-    ? '문법 ' + g.done + ' / ' + g.total + '단원 · 주 2회(월·금)로 남은 ' + g.left + '단원'
+    ? '문법 ' + g.done + ' / ' + g.total + '파트 · 매일 3쪽(15분)로 남은 ' + g.left + '파트'
       + (g.finish ? ' → ' + fmtShort(g.finish) + ' 예상' : '')
-    : '문법 ' + g.total + ' / ' + g.total + '단원 완료';
+    : '문법 ' + g.total + ' / ' + g.total + '파트 완료';
   return '<div class="subj-meta" style="color:#8C7FA0">' + esc(line) + '</div>';
 }
 function accuracy(){
@@ -3114,6 +3224,7 @@ function boot(){
   migrateEthicsSplit();   // 단원 번호를 옮긴 뒤에 체크 → 기록 이전이 돌아야 id가 맞는다
   migrateGrammarSplit();  // 영어 제2절 문법 20분할(2026-11-29)도 같은 방식으로 한 번만
   migrateKoreanSplit();   // 국어 제5절 올바른 국어 사용 3분할(2026-11-30)도 같은 방식으로 한 번만
+  migrateGrammarReset();  // 40파트(+20) 번호 이전 → 문법 진도 1회 리셋(2026-12-06) — migrateChecks보다 먼저
   migrateChecks();
   fillSubjectSelect();
   fillUnitSelect();
@@ -3137,6 +3248,8 @@ window.PlannerCore = {
   migrateEthicsSplit: migrateEthicsSplit, remapEthicsUnitId: remapEthicsUnitId,
   migrateGrammarSplit: migrateGrammarSplit, remapGrammarUnitId: remapGrammarUnitId,
   migrateKoreanSplit: migrateKoreanSplit, remapKoreanUnitId: remapKoreanUnitId, remapKoreanTaskId: remapKoreanTaskId,
+  migrateGrammarReset: migrateGrammarReset, remapGrammarResetUnitId: remapGrammarResetUnitId,
+  isGrammarResetUnit: isGrammarResetUnit, GRAMMAR_RESET_FLAG: GRAMMAR_RESET_FLAG,
   aheadRows: aheadRows, aheadToggle: aheadToggle, renderAhead: renderAhead,
   renderAll: renderAll, recordsOn: recordsOn,
   blankState: blankState, resetState: resetState, beforeStart: beforeStart,
