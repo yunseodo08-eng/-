@@ -2190,6 +2190,13 @@ function remapGrammarResplitText(s){
 function migrateGrammarResplit(){
   var st = loadState();
   if (st[GRAMMAR_RESPLIT_FLAG]) return 0;
+  // 플래그가 지워져도 다시 돌지 않게 — 문법 기록의 분이 새 기준(5·20분)이면 이미 옮긴 저장값이다.
+  // (40파트 때 문법 기록은 체크로 생겨 15분이었다 — 그때 기록이 남아 있으면 아래 페이지 기준 이전을 한다)
+  var looksNew = (st.records || []).some(function(r){
+    return r && r.kind === 'study' && grammarOldNo(r.unitId)
+      && (Number(r.minutes) === CFG.grammarVerbPartMin || Number(r.minutes) === CFG.grammarPartMin);
+  });
+  if (looksNew) return 0;
   var moved = 0, dropped = 0, created = 0;
 
   // 1) 완료한 옛 문법 파트 — 학습 기록과 체크(new:/weak:)를 모두 본다 (파트별 첫 날짜)
