@@ -1099,12 +1099,12 @@ var CFG = {
   grammarVerbPartMin: 5,          // 동사 파트(90~94p)는 1쪽만 = 5분 — 외울 게 많은 구간은 가볍게
   grammarPagesPer: 5,             // 문법 1파트 = 5쪽(123쪽을 29파트로: 5쪽×24 + 1쪽×5)
   dailyEngMin: 5,                 // 매일 영어 독해 1문제 + 생활영어 1문제 (가볍게 5분)
-  // 2026-12-10 윤서 님 요청: "국어만 압축해서 매일 5~6쪽(20분)씩, 1/5부터 매일, 1월 말 1회독"
-  // 국어 문학 9개 절(228쪽)을 작품·출제 포인트 위주 25파트로 묶고, 문법이 끝난 1/5부터
-  // 매일 20분 슬롯에 국어 1파트를 넣는다. 정규 진도 1·3단원(45·135분) 예산은 그대로다.
+  // 2026-12-10 윤서 님 정정: "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
+  // 국어 문학 9개 절(228쪽)을 빠짐없이 4~5쪽씩 48파트로 나누고, 문법이 끝난 1/5부터
+  // 매일 20분 슬롯에 국어 1파트(4~5쪽)를 넣는다. 정규 진도 1·3단원(45·135분) 예산은 그대로다.
   koreanDailyFrom: '2027-01-05',  // 이날부터 국어는 매일 20분 슬롯(하루 1파트)
   koreanRegularEnd: '2026-12-10',  // 이날까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 다음 날부터는 매일 슬롯만
-  koreanPartMin: 20,              // 국어 핵심 요약 1파트(작품·포인트 5~6쪽) = 20분
+  koreanPartMin: 20,              // 국어 1파트(교재 그대로 4~5쪽) = 20분
   target: '2027-02-28',
   limits: [90, 30, 30, 30, 30, 30, 90],    // 11-23~11-24 배분 일~토 (분) — 평일 30분 · 주말 90분
   weekLimit: 330,                 // 11-23~11-24 주간 5시간 30분 (30×5 + 90×2)
@@ -1172,7 +1172,7 @@ function weekLimitFor(dateStr){
 }
 // 그날 기준 '평일 몇 분 · 주말 몇 분'인지 — 화면·주간 점검 문구에 쓴다
 function paceLong(dateStr){
-  if (isRealPlan(dateStr) && dateStr >= CFG.koreanDailyFrom) return '평일 하루 1단원 45분 + 국어 5~6쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 국어 20분 + 5분(160분)';
+  if (isRealPlan(dateStr) && dateStr >= CFG.koreanDailyFrom) return '평일 하루 1단원 45분 + 국어 4~5쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 국어 20분 + 5분(160분)';
   if (isRealPlan(dateStr)) return '평일 하루 1단원 45분 + 문법 5쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 문법 20분 + 5분(160분)';
   if (isEngDailyPlan(dateStr)) return '평일 하루 60분(매일 루틴 5분 포함 65분), 주말 120분(125분)';
   if (isPlusPlan(dateStr)) return '평일 하루 60분, 주말 120분';
@@ -1211,26 +1211,26 @@ function grammarSpanLabel(sp, no){
   return '제2절 문법 (' + no + '/' + GRAMMAR_PARTS + ' · ' + sp[0] + (sp[0] === sp[1] ? 'p' : '~' + sp[1] + 'p') + ')';
 }
 
-/* 국어 문학 「핵심 요약」 25파트 (교재 116~413p · 2026-12-10)
-   윤서 님 요청: "국어만 압축해서 매일 5~6쪽(20분)씩, 1/5부터 매일, 1월 말 1회독"
-   → 문학 9개 절을 작품·출제 포인트 위주로 7~11쪽씩 묶어 25파트. 하루 1파트 = 핵심 5~6쪽 요약(20분).
-   (쪽수는 교재 기준이고, 그중 핵심만 골라 5~6쪽 분량으로 정리하는 회독이다) */
+/* 국어 문학 전 범위 4~5쪽씩 48파트 (교재 116~413p · 228쪽 · 2026-12-10 재분할)
+   윤서 님 정정: "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
+   → 문학 9개 절(228쪽)을 빠짐없이 4~5쪽씩 잘라 48파트. 하루 1파트(20분) = 교재 그대로 4~5쪽.
+   (쪽수가 딱 안 나누어떨어지는 11쪽짜리 세 절만 5·6쪽 두 파트 — 4쪽 밑으로는 내려가지 않는다) */
 var KOREAN_SECTION_SPANS = [
-  ['제2장 고전문학', '제2절 고전시가', 116, 166, 5],
-  ['제2장 고전문학', '제3절 고전산문', 167, 199, 4],
-  ['제2장 고전문학', '제4절 한문학', 200, 222, 3],
-  ['제2장 고전문학', '제5절 구비문학', 223, 246, 3],
-  ['제3장 현대문학', '제1절 현대문학의 이해', 317, 327, 1],
-  ['제3장 현대문학', '제2절 현대시', 328, 364, 4],
-  ['제3장 현대문학', '제3절 현대소설', 365, 391, 3],
-  ['제3장 현대문학', '제4절 현대수필', 392, 402, 1],
-  ['제3장 현대문학', '제5절 현대희곡', 403, 413, 1]
+  ['제2장 고전문학', '제2절 고전시가', 116, 166, 11],
+  ['제2장 고전문학', '제3절 고전산문', 167, 199, 7],
+  ['제2장 고전문학', '제4절 한문학', 200, 222, 5],
+  ['제2장 고전문학', '제5절 구비문학', 223, 246, 5],
+  ['제3장 현대문학', '제1절 현대문학의 이해', 317, 327, 2],
+  ['제3장 현대문학', '제2절 현대시', 328, 364, 8],
+  ['제3장 현대문학', '제3절 현대소설', 365, 391, 6],
+  ['제3장 현대문학', '제4절 현대수필', 392, 402, 2],
+  ['제3장 현대문학', '제5절 현대희곡', 403, 413, 2]
 ];
 var KOREAN_SPANS = (function(){
   var out = [];
   KOREAN_SECTION_SPANS.forEach(function(s){
     var from = s[2], to = s[3], k = s[4], n = to - from + 1, p = from, i;
-    for (i = 0; i < k; i++) {                       // 7~11쪽씩 — 남는 쪽은 앞 파트부터 1쪽씩
+    for (i = 0; i < k; i++) {                       // 4~5쪽씩 — 남는 쪽은 앞 파트부터 1쪽씩
       var size = Math.floor(n / k) + (i < n % k ? 1 : 0);
       out.push({ group: s[0], section: s[1], no: i + 1, of: k, from: p, to: p + size - 1 });
       p += size;
@@ -1238,7 +1238,7 @@ var KOREAN_SPANS = (function(){
   });
   return out;
 })();
-var KOREAN_PARTS = KOREAN_SPANS.length;      // 25
+var KOREAN_PARTS = KOREAN_SPANS.length;      // 48
 var KOREAN_FIRST_IDX = 8;                    // korean-9(idx 8)가 첫 문학 파트 — 1~8은 그대로
 function koreanSpanLabel(sp){
   return sp.section + ' (' + sp.no + '/' + sp.of + ' · '
@@ -1260,7 +1260,7 @@ var SUBJECTS = [
       ['제1장 국어학', '제5절 올바른 국어 사용 (2/3 · 54~58p)'],
       ['제1장 국어학', '제5절 올바른 국어 사용 (3/3 · 59~63p)'],
       ['제2장 고전문학', '제1절 총론']
-    ].concat(KOREAN_SPANS.map(function(sp){    // 문학 9개 절 → 핵심 요약 25파트 (2026-12-10 · 1/5부터 매일 1파트 20분)
+    ].concat(KOREAN_SPANS.map(function(sp){    // 문학 9개 절 → 4~5쪽씩 48파트 (2026-12-10 · 1/5부터 매일 1파트 20분)
       return [sp.group, koreanSpanLabel(sp)];
     }))
   },
@@ -1654,8 +1654,9 @@ function routineStats(fromDate, toDate){
   return { done: done, days: days };
 }
 
-/* ---------- 국어 매일 슬롯 (2027-01-05 ~) · 문학 핵심 요약 25파트 ----------
-   윤서 님 요청(12-10): "국어만 압축해서 매일 5~6쪽(20분)씩, 1/5부터 매일, 1월 말 1회독"
+/* ---------- 국어 매일 슬롯 (2027-01-05 ~) · 문학 전 범위 4~5쪽씩 48파트 ----------
+   윤서 님 정정(12-10): "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
+   · 국어 문학 228쪽을 빠짐없이 4~5쪽씩 나눈 48파트를 하루 1파트(20분)씩.
    · 2026-12-10까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 그 다음 날부터는 정규 슬롯에서 빼고
      문법 29파트가 끝나는 1/5부터 매일 20분 슬롯에 국어 1파트를 넣는다.
    · 국어 20분은 하루 한도(평일 70·주말 160분) 안에서 문법 자리를 그대로 물려받는 것이라
@@ -1666,7 +1667,7 @@ function isKoreanPart(uid){
   var u = typeof uid === 'string' ? unitById(uid) : uid;
   return !!(u && u.subject === 'korean' && u.idx >= KOREAN_FIRST_IDX);
 }
-// 국어 문학 파트는 12-11부터 어디에 나오든 20분(5~6쪽 요약). 그 전 기록은 예전 45분 그대로.
+// 국어 문학 파트는 12-11부터 어디에 나오든 20분(교재 4~5쪽). 그 전 기록은 예전 45분 그대로.
 function taskMinutesFor(subjectId, unitId, dateStr){
   if (unitId && isKoreanPart(unitId) && dateStr >= '2026-12-11') return CFG.koreanPartMin;
   return unitMinutes(subjectId, dateStr);
@@ -1678,8 +1679,8 @@ function koreanUnitSpan(u){
 function koreanDetail(u){
   var sp = koreanUnitSpan(u);
   if (!sp) return newTaskDetail(u);
-  return '핵심 작품·출제 포인트만 골라 ' + (sp.to - sp.from + 1)
-    + '쪽 중 5~6쪽 요약(20분) · 작품명·갈래·주제 한 줄씩 → 책 덮고 3문장 설명 → 확인문제는 눈으로만';
+  return '교재 ' + sp.from + '~' + sp.to + 'p 그대로 ' + (sp.to - sp.from + 1)
+    + '쪽 읽기(20분) · 낯선 어휘·작품 표시 → 한 줄 요약 → 확인문제는 눈으로만 풀고 넘어가기';
 }
 // 문학 파트 남은 수와 매일 1파트 페이스로 끝나는 날 (진도 탭·주간 점검)
 function koreanPaceInfo(fromDate){
@@ -2086,7 +2087,7 @@ function buildDayPlan(d, queue, idx){
   }
 
   // ⓩ-3 국어 매일 슬롯 (2027-01-05부터) — 문법 29파트가 끝난 그 20분 자리를 국어가 이어받는다.
-  //      하루 1파트(핵심 5~6쪽 · 20분)를 이월 과제보다 먼저 확보한다. 밀린 국어 파트가 있으면
+  //      하루 1파트(교재 4~5쪽 · 20분)를 이월 과제보다 먼저 확보한다. 밀린 국어 파트가 있으면
   //      그게 오늘 20분을 쓰고 있으니 새 파트는 다음 날로 넘긴다(그래야 정규 진도 1단원 45분이 지켜진다).
   var queuedKorean = false;
   queue.forEach(function(q){
@@ -2667,8 +2668,8 @@ function stateHasKoreanLitNew(st){
 function migrateKoreanLiteratureSplit(){
   var st = loadState();
   if (st[KOREAN_LIT_FLAG]) return 0;
-  // 국어 25파트 압축(문학 분할 뒤에 도는 이전)이 이미 돌았으면 지금 번호는 새 기준(9~33)이다 — 다시 밀지 않는다
-  if (st[KOREAN_THIN_FLAG]) { st[KOREAN_LIT_FLAG] = true; saveState(); return 0; }
+  // 국어 48파트 이전(문학 분할 뒤에 도는 이전)이 이미 돌았으면 지금 번호는 새 기준(9~56)이다 — 다시 밀지 않는다
+  if (st[KOREAN_FULL_FLAG]) { st[KOREAN_LIT_FLAG] = true; saveState(); return 0; }
   if (stateHasKoreanLitNew(st)) { st[KOREAN_LIT_FLAG] = true; saveState(); return 0; }
   var moved = 0;
   (st.records || []).forEach(function(r){
@@ -2698,15 +2699,44 @@ function migrateKoreanLiteratureSplit(){
   saveState();
   return moved;
 }
-/* ---------- 국어 문학 「핵심 요약」 25파트 (2026-12-10, 앱 열 때 한 번) ----------
-   윤서 님 요청: "국어만 압축해서 매일 5~6쪽(20분)씩, 1/5부터 매일, 1월 말 1회독"
-   · 오늘 오전에 11~14쪽씩 나눈 문학 19단원(korean-9~27)을 작품·출제 포인트 위주 7~11쪽씩
-     25파트로 다시 묶었다 → 국어 27 → 33단원. korean-1~8은 번호 그대로, 새 문학 파트는 korean-9~33.
-   · 문학 기록은 페이지 기준으로 옮긴다 — 예전 단원이 덮은 페이지를 새 파트가 통째로 덮으면 완료
+/* ---------- 국어 문학 전 범위 4~5쪽씩 48파트 (2026-12-10, 앱 열 때 한 번) ----------
+   윤서 님 정정: "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
+   · 오늘 오전에 19단원(11~14쪽) → 핵심 요약 25파트(7~11쪽)로 묶었던 것을, 교재 전 범위
+     (116~413p · 228쪽)를 빠짐없이 4~5쪽씩 잘라 48파트로 다시 나눈다 → 국어 33 → 56단원.
+     korean-1~8은 번호 그대로, 새 문학 파트는 korean-9~56.
+   · 기록은 페이지 기준으로 옮긴다 — 옛 단원이 덮은 페이지를 새 파트가 통째로 덮으면 완료
      (안 본 페이지를 본 것으로 세지 않는다). 옛 문학 학습 기록·체크는 지우고 새 파트 기록을 다시 만들고,
      복습 기록은 옛 단원 첫 페이지가 든 새 파트로 옮긴다.
-   · 플래그(koreanThin20261210)로 최초 1회만. 플래그가 지워져도 새 번호(28 이상)가 이미 보이면 다시 돌지 않는다. */
-var KOREAN_THIN_FLAG = 'koreanThin20261210';
+   · 옛 번호표는 저장값이 어느 단계까지 갔는지 보고 고른다:
+       25파트(koreanThin20261210) → 19단원(오전 분할) → 17단원(그 전)
+   · 플래그(koreanFullSplit20261210)로 최초 1회만. 플래그가 지워져도 새 번호(34 이상)가 이미
+     저장값에 보이면 다시 돌지 않는다 — 옛 번호는 최대 33까지였다. */
+var KOREAN_FULL_FLAG = 'koreanFullSplit20261210';
+// 12-10 오후 25파트(핵심 요약) 때의 절별 파트 수 — 그때 저장된 번호를 페이지로 되돌리는 데 쓴다
+var KOREAN_SECTIONS_25 = [
+  [116, 166, 5], [167, 199, 4], [200, 222, 3], [223, 246, 3], [317, 327, 1],
+  [328, 364, 4], [365, 391, 3], [392, 402, 1], [403, 413, 1]
+];
+function koreanSpansOf(sections){
+  var out = [];
+  sections.forEach(function(s){
+    var from = s[0], to = s[1], k = s[2], n = to - from + 1, p = from, i;
+    for (i = 0; i < k; i++) {
+      var size = Math.floor(n / k) + (i < n % k ? 1 : 0);
+      out.push([p, p + size - 1]);
+      p += size;
+    }
+  });
+  return out;
+}
+// 첫 문학 단원이 korean-9이므로 번호 9부터 표에 담는다
+function koreanSpanMap(arr){
+  var m = {};
+  arr.forEach(function(sp, i){ m[i + 9] = sp; });
+  return m;
+}
+var KOREAN_LEGACY_25 = koreanSpanMap(koreanSpansOf(KOREAN_SECTIONS_25));
+// 12-10 오전에 11~14쪽씩 나눈 19단원(korean-9~27)의 구간
 var KOREAN_OLD_SPANS = {
   9: [116, 128], 10: [129, 141], 11: [142, 154], 12: [155, 166],
   13: [167, 177], 14: [178, 188], 15: [189, 199],
@@ -2717,48 +2747,50 @@ var KOREAN_OLD_SPANS = {
   24: [365, 378], 25: [379, 391],
   26: [392, 402], 27: [403, 413]
 };
-// 12-10 오전 문학 분할 전(17단원)의 문학 구간 — 그 전 저장값도 페이지 기준으로 곱게 옮기려고 함께 둔다
+// 그 전 17단원 때의 문학 구간 — 더 오래된 저장값도 페이지 기준으로 옮기려고 함께 둔다
 var KOREAN_OLD_SPANS_17 = {
   9: [116, 166], 10: [167, 199], 11: [200, 222], 12: [223, 246],
   13: [317, 327], 14: [328, 364], 15: [365, 391], 16: [392, 402], 17: [403, 413]
 };
-var KOREAN_OLD_SET = KOREAN_OLD_SPANS;    // 이번 이전에 쓰는 옛 구간표(저장값을 보고 고른다)
-function pickKoreanOldSet(st){
-  if (st[KOREAN_LIT_FLAG]) return KOREAN_OLD_SPANS;      // 오전 문학 분할(19단원)을 이미 거쳤다
-  return stateHasKoreanLitNew(st) ? KOREAN_OLD_SPANS : KOREAN_OLD_SPANS_17;
+var KOREAN_LEGACY_SET = KOREAN_LEGACY_25;      // 이번 이전에 쓰는 옛 구간표(저장값을 보고 고른다)
+function pickKoreanLegacySpans(st){
+  if (st[koreanThinFlagName()]) return KOREAN_LEGACY_25;      // 25파트(핵심 요약)까지 갔다
+  if (st[KOREAN_LIT_FLAG] || stateHasKoreanLitNew(st)) return KOREAN_OLD_SPANS;   // 19단원
+  return KOREAN_OLD_SPANS_17;                                // 17단원(오전 분할 전)
 }
-function koreanOldNo(id){
+function koreanThinFlagName(){ return 'koreanThin20261210'; }
+function koreanLegacyNo(id){
   var m = /^korean-(\d+)$/.exec(String(id || ''));
   if (!m) return 0;
   var n = Number(m[1]);
-  return KOREAN_OLD_SET[n] ? n : 0;
+  return KOREAN_LEGACY_SET[n] ? n : 0;
 }
-function koreanOldPages(no){
-  var sp = KOREAN_OLD_SET[no] || null, out = [];
+function koreanLegacyPages(no){
+  var sp = KOREAN_LEGACY_SET[no] || null, out = [];
   if (!sp) return out;
   for (var p = sp[0]; p <= sp[1]; p++) out.push(p);
   return out;
 }
-// 과제·체크 id에 든 korean-N 중 예전 문학(9~27)인 것
-function koreanOldTextNos(s){
+// 과제·체크 id에 든 korean-N 중 옛 문학(번호표에 있는 것)인 것
+function koreanLegacyTextNos(s){
   var out = [], m = String(s == null ? '' : s).match(/korean-\d+/g) || [];
-  m.forEach(function(x){ var n = koreanOldNo(x); if (n) out.push(n); });
+  m.forEach(function(x){ var n = koreanLegacyNo(x); if (n) out.push(n); });
   return out;
 }
 // 옛 문학 단원 번호 → 그 첫 페이지를 품는 새 파트 번호
 function koreanNewNoFor(oldNo){
-  var sp = KOREAN_OLD_SET[oldNo] || null, i;
+  var sp = KOREAN_LEGACY_SET[oldNo] || null, i;
   if (!sp) return 0;
   for (i = 0; i < KOREAN_SPANS.length; i++) {
     if (sp[0] >= KOREAN_SPANS[i].from && sp[0] <= KOREAN_SPANS[i].to) return i + 1;
   }
   return 0;
 }
-function stateHasKoreanThinNew(st){
+function stateHasKoreanFullNew(st){
   var hit = false;
   function scan(s){
     var m = String(s == null ? '' : s).match(/korean-\d+/g) || [];
-    m.forEach(function(x){ if (Number(String(x).replace('korean-', '')) > 27) hit = true; });
+    m.forEach(function(x){ if (Number(String(x).replace('korean-', '')) > 33) hit = true; });
   }
   (st.records || []).forEach(function(r){ if (r) scan(r.unitId); });
   Object.keys(st.checks || {}).forEach(function(d){
@@ -2770,17 +2802,17 @@ function stateHasKoreanThinNew(st){
   });
   return hit;
 }
-function migrateKoreanThinSplit(){
+function migrateKoreanFullSplit(){
   var st = loadState();
-  if (st[KOREAN_THIN_FLAG]) return 0;
-  if (stateHasKoreanThinNew(st)) { st[KOREAN_THIN_FLAG] = true; saveState(); return 0; }
-  KOREAN_OLD_SET = pickKoreanOldSet(st);
+  if (st[KOREAN_FULL_FLAG]) return 0;
+  if (stateHasKoreanFullNew(st)) { st[KOREAN_FULL_FLAG] = true; saveState(); return 0; }
+  KOREAN_LEGACY_SET = pickKoreanLegacySpans(st);
   var moved = 0, dropped = 0, created = 0;
 
   // 1) 완료한 옛 문학 단원 — 학습 기록과 체크(new:/weak:)의 첫 날짜
   var firstDate = {};
   function noteOld(id, date){
-    var n = koreanOldNo(id);
+    var n = koreanLegacyNo(id);
     if (!n || !date) return;
     if (!firstDate[n] || date < firstDate[n]) firstDate[n] = date;
   }
@@ -2798,7 +2830,7 @@ function migrateKoreanThinSplit(){
   // 2) 완료한 페이지를 새 파트가 통째로 덮으면 그 새 파트는 완료
   var covered = {};
   Object.keys(firstDate).forEach(function(n){
-    koreanOldPages(Number(n)).forEach(function(p){ covered[p] = 1; });
+    koreanLegacyPages(Number(n)).forEach(function(p){ covered[p] = 1; });
   });
   var newDate = {};
   KOREAN_SPANS.forEach(function(sp, i){
@@ -2807,7 +2839,7 @@ function migrateKoreanThinSplit(){
     if (!ok) return;
     var last = null;
     Object.keys(firstDate).forEach(function(n){
-      var osp = KOREAN_OLD_SET[Number(n)];
+      var osp = KOREAN_LEGACY_SET[Number(n)];
       if (osp[1] < sp.from || osp[0] > sp.to) return;
       if (!last || firstDate[n] > last) last = firstDate[n];
     });
@@ -2817,7 +2849,7 @@ function migrateKoreanThinSplit(){
   // 3) 옛 문학 학습 기록은 지우고 새 파트 기록으로 다시 만든다 · 복습 기록은 새 파트로 옮긴다
   st.records = (st.records || []).filter(function(r){
     if (!r) return false;
-    var n = koreanOldNo(r.unitId);
+    var n = koreanLegacyNo(r.unitId);
     if (!n) return true;
     if (r.kind === 'study') { dropped++; return false; }
     var nn = koreanNewNoFor(n);
@@ -2834,7 +2866,7 @@ function migrateKoreanThinSplit(){
       customUnit: null, minutes: CFG.koreanPartMin, pages: '',
       questions: null, correct: null, understanding: null, hard: '', todo: '',
       weakFlag: false, fromCheck: true,
-      note: '국어 문학 25파트 압축 — 페이지 기준으로 옮긴 진도'
+      note: '국어 문학 4~5쪽씩 48파트 — 페이지 기준으로 옮긴 진도'
     });
     created++;
   });
@@ -2844,16 +2876,16 @@ function migrateKoreanThinSplit(){
     var c = st.checks[d];
     if (!c) return;
     Object.keys(c).forEach(function(id){
-      if (koreanOldTextNos(id).length) { delete c[id]; dropped++; }
+      if (koreanLegacyTextNos(id).length) { delete c[id]; dropped++; }
     });
   });
   Object.keys(st.carry || {}).forEach(function(k){
     var v = st.carry[k];
     var s = typeof v === 'string' ? v : JSON.stringify(v);
-    if (koreanOldTextNos(k).length || koreanOldTextNos(s).length) { delete st.carry[k]; dropped++; }
+    if (koreanLegacyTextNos(k).length || koreanLegacyTextNos(s).length) { delete st.carry[k]; dropped++; }
   });
 
-  st[KOREAN_THIN_FLAG] = true;
+  st[KOREAN_FULL_FLAG] = true;
   saveState();
   return moved + dropped + created;
 }
@@ -3249,7 +3281,7 @@ function weeklyText(dateStr){
   }
   var kp = koreanPaceInfo(dateStr);
   if (kp.total) {
-    L.push('[국어 페이스] 문학 ' + kp.done + '/' + kp.total + '파트 · 매일 20분(핵심 5~6쪽)'
+    L.push('[국어 페이스] 문학 ' + kp.done + '/' + kp.total + '파트 · 매일 20분(교재 4~5쪽)'
       + (kp.finish ? ' → ' + fmtShort(kp.finish) + ' 예상' : ''));
   }
   var acc = accuracy();
@@ -3317,7 +3349,7 @@ function koreanPaceHTML(dateStr){
   var k = koreanPaceInfo(dateStr);
   if (!k.total) return '';
   var line = k.left
-    ? '문학 ' + k.done + ' / ' + k.total + '파트 · 매일 20분(핵심 5~6쪽)로 남은 ' + k.left + '파트'
+    ? '문학 ' + k.done + ' / ' + k.total + '파트 · 매일 20분(교재 4~5쪽)로 남은 ' + k.left + '파트'
       + (k.finish ? ' → ' + fmtShort(k.finish) + ' 예상' : '')
     : '문학 ' + k.total + ' / ' + k.total + '파트 완료 · 2월은 다회독';
   return '<div class="subj-meta" style="color:#54745B">' + esc(line) + '</div>';
@@ -4693,8 +4725,8 @@ function boot(){
   migrateEthicsSplit();   // 단원 번호를 옮긴 뒤에 체크 → 기록 이전이 돌아야 id가 맞는다
   migrateGrammarSplit();  // 영어 제2절 문법 20분할(2026-11-29)도 같은 방식으로 한 번만
   migrateKoreanSplit();   // 국어 제5절 올바른 국어 사용 3분할(2026-11-30)도 같은 방식으로 한 번만
-  migrateKoreanThinSplit(); // 국어 문학 25파트 압축(2026-12-10 · 1/5부터 매일 20분) — 번호를 새 기준으로 바꾸는 마지막 국어 이전
-  migrateKoreanLiteratureSplit(); // 국어 고전시가 4분할 + 고전산문·한문학·구비문학·현대시·현대소설 분할(2026-12-10 오전) — 25파트 이전이 먼저 돌면 번호만 맞추고 넘어간다
+  migrateKoreanFullSplit(); // 국어 문학 전 범위 4~5쪽씩 48파트(2026-12-10 · 1/5부터 매일 20분) — 번호를 새 기준으로 바꾸는 마지막 국어 이전
+  migrateKoreanLiteratureSplit(); // 국어 고전시가 4분할 + 고전산문·한문학·구비문학·현대시·현대소설 분할(2026-12-10 오전) — 48파트 이전이 먼저 돌면 번호만 맞추고 넘어간다
   migrateGrammarReset();  // 40파트(+20) 번호 이전 → 문법 진도 1회 리셋(2026-12-06) — migrateChecks보다 먼저
   migrateGrammarResplit(); // 문법 29파트 재분할(2026-12-10) — 페이지 기준 이전 · 리셋 뒤에
   migrateChecks();
@@ -4725,7 +4757,8 @@ window.PlannerCore = {
   migrateKoreanLiteratureSplit: migrateKoreanLiteratureSplit, remapKoreanLitUnitId: remapKoreanLitUnitId,
   remapKoreanLitText: remapKoreanLitText, KOREAN_LIT_FLAG: KOREAN_LIT_FLAG, KOREAN_LIT_MAP: KOREAN_LIT_MAP,
   stateHasKoreanLitNew: stateHasKoreanLitNew, koreanLitIds: koreanLitIds,
-  migrateKoreanThinSplit: migrateKoreanThinSplit, KOREAN_THIN_FLAG: KOREAN_THIN_FLAG,
+  migrateKoreanFullSplit: migrateKoreanFullSplit, KOREAN_FULL_FLAG: KOREAN_FULL_FLAG,
+  koreanLegacyNo: koreanLegacyNo, KOREAN_LEGACY_25: KOREAN_LEGACY_25,
   KOREAN_SPANS: KOREAN_SPANS, KOREAN_PARTS: KOREAN_PARTS, KOREAN_FIRST_IDX: KOREAN_FIRST_IDX,
   koreanSpanLabel: koreanSpanLabel, koreanUnitSpan: koreanUnitSpan, isKoreanPart: isKoreanPart,
   koreanDailySlot: koreanDailySlot, koreanRegularSlot: koreanRegularSlot, koreanDetail: koreanDetail,
