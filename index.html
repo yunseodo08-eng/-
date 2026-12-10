@@ -1103,7 +1103,9 @@ var CFG = {
   // 국어 문학 9개 절(228쪽)을 빠짐없이 4~5쪽씩 48파트로 나누고, 문법이 끝난 1/5부터
   // 매일 20분 슬롯에 국어 1파트(4~5쪽)를 넣는다. 정규 진도 1·3단원(45·135분) 예산은 그대로다.
   koreanDailyFrom: '2027-01-05',  // 이날부터 국어는 매일 20분 슬롯(하루 1파트)
-  koreanRegularEnd: '2026-12-10',  // 이날까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 다음 날부터는 매일 슬롯만
+  // 2026-12-10 윤서 님 요청: "내일 진도만 그대로 해줘 고전시가로 이미 했거든"
+  // → 12-11(금)까지는 정규 슬롯에 국어를 그대로 두고, 12-12(토)부터 정규 슬롯에서 뺀다(하루만 늦춤).
+  koreanRegularEnd: '2026-12-11',  // 이날까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 다음 날부터는 매일 슬롯만
   koreanPartMin: 20,              // 국어 1파트(교재 그대로 4~5쪽) = 20분
   target: '2027-02-28',
   limits: [90, 30, 30, 30, 30, 30, 90],    // 11-23~11-24 배분 일~토 (분) — 평일 30분 · 주말 90분
@@ -1158,7 +1160,7 @@ function unitMinutes(subjectId, dateStr){
   if (dateStr && isRealPlan(dateStr)) return CFG.unitMinReal;
   return CFG.unitMin[subjectId];
 }
-// 그날의 요일 우선순위 — 12-11부터는 국어를 빼고 나머지 과목이 먼저 본다(국어는 매일 20분 슬롯)
+// 그날의 요일 우선순위 — 12-12부터는 국어를 빼고 나머지 과목이 먼저 본다(국어는 매일 20분 슬롯)
 function allocForDate(dateStr){
   var a = (CFG.alloc[weekdayOf(dateStr)] || []).slice();
   if (!koreanRegularSlot(dateStr)) a = a.filter(function(id){ return id !== 'korean'; });
@@ -1657,7 +1659,7 @@ function routineStats(fromDate, toDate){
 /* ---------- 국어 매일 슬롯 (2027-01-05 ~) · 문학 전 범위 4~5쪽씩 48파트 ----------
    윤서 님 정정(12-10): "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
    · 국어 문학 228쪽을 빠짐없이 4~5쪽씩 나눈 48파트를 하루 1파트(20분)씩.
-   · 2026-12-10까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 그 다음 날부터는 정규 슬롯에서 빼고
+   · 2026-12-11까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 그 다음 날(12-12)부터는 정규 슬롯에서 빼고
      문법 29파트가 끝나는 1/5부터 매일 20분 슬롯에 국어 1파트를 넣는다.
    · 국어 20분은 하루 한도(평일 70·주말 160분) 안에서 문법 자리를 그대로 물려받는 것이라
      정규 진도 1단원(평일 45분)·3단원(주말 135분) 예산은 깎이지 않는다. */
@@ -2192,7 +2194,7 @@ function buildDayPlan(d, queue, idx){
     var need = [];
     SUBJECTS.forEach(function(s){
       if (alloc.indexOf(s.id) >= 0) return;
-      if (s.id === 'korean' && !koreanRegularSlot(d)) return;   // 12-11부터 국어는 정규 슬롯 대신 매일 20분 슬롯
+      if (s.id === 'korean' && !koreanRegularSlot(d)) return;   // 12-12부터 국어는 정규 슬롯 대신 매일 20분 슬롯
       var left = s.units.length - idxDoneUnits(idx, s.id, asOf);
       if (left > 0) need.push({ id: s.id, left: left, at: SUBJECTS.indexOf(s) });
     });
@@ -2203,12 +2205,16 @@ function buildDayPlan(d, queue, idx){
   // ④ 그날 요일의 신규 진도 — 우선순위대로 한 바퀴씩 돌면서, 시간이 남는 만큼 계속 채운다
   //    (새 배분: 과목당 하루 단원 수 제한 없음 / 기존: 과목당 2단원까지, 배분 과목만)
   var maxRounds = fresh ? 8 : CFG.legacyRounds;
+  // 국어 문학 파트(20분)는 정규 슬롯 날에도 하루 한 파트만 — 45분 칸에 20분짜리 두 개가 들어가지 않게
+  // (12-11 금요일: 진도는 고전시가 1파트 20분 하나. 예전 45분짜리 국어 한 단원과 같은 자리다.)
+  var koreanGotToday = 0;
   for (var round = 0; round < maxRounds; round++) {
     var gotInRound = 0;
     for (var ai = 0; ai < order.length; ai++) {
       var sid = order[ai];
       if (carriedSubjects[sid]) continue;          // 이월된 과목은 그 단원부터 끝내고 이어진다
-      if (sid === 'korean' && !koreanRegularSlot(d)) continue;   // 국어는 1/5부터 매일 20분 슬롯으로만
+      if (sid === 'korean' && !koreanRegularSlot(d)) continue;   // 국어는 12-12부터 정규 슬롯에 없고, 1/5부터 매일 20분 슬롯으로만
+      if (sid === 'korean' && koreanGotToday >= 1) continue;
       var u = (sid === 'english' && isEngDailyPlan(d))
         ? englishNextUnitIdx(idx, assigned, asOf, d, grammarUsedToday)
         : nextUnitForIdx(idx, sid, assigned, asOf, d);
@@ -2219,6 +2225,7 @@ function buildDayPlan(d, queue, idx){
       if (fresh && mins > budget) continue;       // 새 배분: 오늘 남은 시간에 안 들어가면 다음 과목/다음 날로
       assigned[u.id] = 1;
       if (isGram) grammarUsedToday++;
+      if (sid === 'korean') koreanGotToday++;
       var head = (round === 0 && idxDoneUnits(idx, sid, asOf) === 0) ? ' 신규 진도 · ' : ' 이어서 · ';
       if (add({ id: 'new:' + u.id + '@' + d, type: 'new', kind: 'study',
                 subject: sid, unitId: u.id, label: u.label,
