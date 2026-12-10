@@ -677,7 +677,11 @@
     .tb-title{ font-size:12px; }
     .tool-links{ grid-template-columns:repeat(3, minmax(0,1fr)); }
     body{ font-size:15.5px; }
-    .hero-date h2{ font-size:22px; }
+    .hero{ padding:20px 20px 18px; }
+    .hero-date h2{ font-size:24px; }
+    .hero-rule{ margin-top:18px; }
+    .meta-row{ margin:16px 0 4px; }
+    .hero .gauge{ margin-top:18px; }
     .task-title{ font-size:14.5px; }
     .card h3{ font-size:14.5px; }
     .tabbar{
@@ -3171,10 +3175,10 @@ function renderTimetable(dateStr, p, preview){
       + ' data-tb="1" data-id="' + esc(b.task.id) + '" data-on="' + on + '"'
       + ' style="top:' + top.toFixed(1) + 'px;height:' + h.toFixed(1) + 'px"'
       + ' aria-pressed="' + (on ? 'true' : 'false') + '"'
-      + ' aria-label="' + esc(b.task.title + ' · ' + ttClock(b.start) + ' 시작 · ' + b.min + '분') + '">'
+      + ' aria-label="' + esc(ttBlockLabel(b.task) + ' · ' + ttClock(b.start) + ' 시작 · ' + b.min + '분') + '">'
       + '<span class="tb-time">' + ttClock(b.start) + '</span>'
       + '<span class="tb-title">' + esc(ttBlockLabel(b.task)) + '</span>'
-      + (mini ? '' : '<span class="tb-min">' + b.min + '분 · ' + esc(s.short) + '</span>')
+      + (mini ? '' : '<span class="tb-min">' + b.min + '분</span>')
       + '</button>';
   });
 
