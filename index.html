@@ -1094,15 +1094,18 @@ var CFG = {
   cutoverReal: '2026-12-06',      // 이날부터 '현실 배분' — 1단원 45분 · 평일 1단원 · 주말 3단원 (복습은 예전 그대로)
   engGrammarDays: [0, 1, 2, 3, 4, 5, 6],  // 문법 슬롯 요일 (0=일) — 2026-12-06부터 매일, 하루 1파트
   // 2026-12-10 윤서 님 요청: "동사 파트가 외울 게 제일 많아서 1p로 줄여주고 나머지 부분은 진도 쫙 나갈 수 있게"
-  // → 동사 파트(90~94p)만 1쪽 5분, 나머지는 5쪽 20분. 문법 29파트(123쪽).
+  // 2026-12-13 윤서 님 선택(1번): "동사 안끝낫는데 … 계속 잘게 쪼개줘" → 95~110p만 1쪽씩 5분, 그 뒤 111~202p는 5쪽씩 20분.
+  // → 80~84·85~89p 5쪽, 90~94p 동사 1쪽씩, 95~110p 1쪽씩 16파트(5분), 111~202p 5쪽씩 18 + 마지막 2쪽. 문법 42파트(123쪽).
   grammarPartMin: 20,             // 문법 1파트(5쪽) = 20분 — 정규 진도 1단원(45분) 예산을 깎지 않게 따로 잡는다
-  grammarVerbPartMin: 5,          // 동사 파트(90~94p)는 1쪽만 = 5분 — 외울 게 많은 구간은 가볍게
-  grammarPagesPer: 5,             // 문법 1파트 = 5쪽(123쪽을 29파트로: 5쪽×24 + 1쪽×5)
+  grammarVerbPartMin: 5,          // 1쪽짜리 파트(90~94p 동사 · 95~110p)는 5분 — 외울 게 많거나 잘게 볼 구간
+  grammarPagesPer: 5,             // 문법 1파트 = 5쪽(123쪽을 42파트로: 5쪽×21 + 1쪽×21)
   dailyEngMin: 5,                 // 매일 영어 독해 1문제 + 생활영어 1문제 (가볍게 5분)
   // 2026-12-10 윤서 님 정정: "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
   // 국어 문학 9개 절(228쪽)을 빠짐없이 4~5쪽씩 48파트로 나누고, 문법이 끝난 1/5부터
   // 매일 20분 슬롯에 국어 1파트(4~5쪽)를 넣는다. 정규 진도 1·3단원(45·135분) 예산은 그대로다.
-  koreanDailyFrom: '2027-01-05',  // 이날부터 국어는 매일 20분 슬롯(하루 1파트)
+  // 2026-12-13 문법 42파트로 늘면서 문법 마지막 파트(42/42 · 201~202p)가 2027-01-17 —
+  // 국어 매일 슬롯은 그 20분 자리를 물려받는 것이라 문법이 끝난 다음 날부터 연다(그 전엔 문법과 겹쳐 90분이 된다).
+  koreanDailyFrom: '2027-01-18',  // 이날부터 국어는 매일 20분 슬롯(하루 1파트) — 문법이 밀리면 그만큼 더 늦게 열린다
   // 2026-12-10 윤서 님 요청: "내일 진도만 그대로 해줘 고전시가로 이미 했거든"
   // → 12-11(금)까지는 정규 슬롯에 국어를 그대로 두고, 12-12(토)부터 정규 슬롯에서 뺀다(하루만 늦춤).
   koreanRegularEnd: '2026-12-11',  // 이날까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 다음 날부터는 매일 슬롯만
@@ -1116,10 +1119,10 @@ var CFG = {
   // 진도 시간은 그대로 60·120분이고, 루틴 5분만큼만 한도를 올렸다(5×5 + 5×2 = 35분 더 = 주 575분).
   limitsEngDaily: [125, 65, 65, 65, 65, 65, 125],  // 12-06 영어 개편 단계(같은 날 현실 배분으로 넘어가 화면에는 안 쓰임)
   weekLimitEngDaily: 575,
-  // 12-06부터 현실 배분: 1단원 45분 기준. 12-10부터 문법은 5쪽(20분) · 동사 파트만 1쪽(5분).
+  // 12-06부터 현실 배분: 1단원 45분 기준. 12-13부터 문법은 1쪽(5분) 또는 5쪽(20분).
   // 평일 1단원(45) + 문법 5쪽(20) + 매일 루틴(5) = 70분 · 주말 3단원(135) + 문법 20 + 5 = 160분.
   // 문법 20분은 한도에 더해 두어 정규 진도 1단원(평일)·3단원(주말) 예산은 그대로다.
-  // 동사 파트(90~94p) 날은 55분·145분이 되지만 한도는 최대치(평일 70·주말 160분)로 둔다.
+  // 1쪽짜리 파트(90~110p) 날은 55분·145분이 되지만 한도는 최대치(평일 70·주말 160분)로 둔다.
   unitMinReal: 45,                // 12-06부터 신규 진도 1단원 = 45분(한 과목 30분이 아니라 45~50분 걸린다는 피드백)
   limitsReal: [160, 70, 70, 70, 70, 70, 160],   // 12-06부터 일~토 (분) — 평일 1단원 + 문법 5쪽 + 매일 루틴 5분
   weekLimitReal: 670,             // 평일 70×5 + 주말 160×2 = 670분 (진도 11단원 + 문법 7파트/주)
@@ -1174,15 +1177,15 @@ function weekLimitFor(dateStr){
 }
 // 그날 기준 '평일 몇 분 · 주말 몇 분'인지 — 화면·주간 점검 문구에 쓴다
 function paceLong(dateStr){
-  if (isRealPlan(dateStr) && dateStr >= CFG.koreanDailyFrom) return '평일 하루 1단원 45분 + 국어 4~5쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 국어 20분 + 5분(160분)';
-  if (isRealPlan(dateStr)) return '평일 하루 1단원 45분 + 문법 5쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 문법 20분 + 5분(160분)';
+  if (isRealPlan(dateStr) && koreanDailySlot(dateStr)) return '평일 하루 1단원 45분 + 국어 4~5쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 국어 20분 + 5분(160분)';
+  if (isRealPlan(dateStr)) return '평일 하루 1단원 45분 + 문법 1쪽 5분·5쪽 20분 + 매일 루틴 5분(70분), 주말 3단원 135분 + 문법 5~20분 + 5분(160분)';
   if (isEngDailyPlan(dateStr)) return '평일 하루 60분(매일 루틴 5분 포함 65분), 주말 120분(125분)';
   if (isPlusPlan(dateStr)) return '평일 하루 60분, 주말 120분';
   return isNewPlan(dateStr) ? '평일 하루 30분, 주말 90분' : '평일 하루 30분, 주말 60분';
 }
 function paceShort(dateStr){
-  if (isRealPlan(dateStr) && dateStr >= CFG.koreanDailyFrom) return '평일 70분(진도 45 + 국어 20 + 매일 루틴 5) · 주말 160분(진도 135 + 국어 20 + 5)';
-  if (isRealPlan(dateStr)) return '평일 70분(진도 45 + 문법 20 + 매일 루틴 5) · 주말 160분(진도 135 + 20 + 5)';
+  if (isRealPlan(dateStr) && koreanDailySlot(dateStr)) return '평일 70분(진도 45 + 국어 20 + 매일 루틴 5) · 주말 160분(진도 135 + 국어 20 + 5)';
+  if (isRealPlan(dateStr)) return '평일 70분(진도 45 + 문법 5~20 + 매일 루틴 5) · 주말 160분(진도 135 + 5~20 + 5)';
   if (isEngDailyPlan(dateStr)) return '평일 65분 · 주말 125분 (진도 60·120 + 매일 루틴 5)';
   if (isPlusPlan(dateStr)) return '평일 60분 · 주말 120분';
   return isNewPlan(dateStr) ? '평일 30분 · 주말 90분' : '평일 30분 · 주말 60분';
@@ -1199,16 +1202,20 @@ var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
    - 시대에듀 A+ 독학사 1단계 교양과정 「한권합격」 2026년판
    - 큰별쌤 최태성의 별별한국사 한국사능력검정시험 심화 2026 (40강)
    ========================================================= */
-/* 영어 「제2절 문법」 29파트 페이지 구간 (교재 80~202p · 123쪽, 2026-12-10 재분할)
-   80~84·85~89p 5쪽씩 → 90·91·92·93·94p 1쪽씩(동사 파트, 하루 5분) → 95~202p 5쪽씩 21파트 + 마지막 3쪽 */
+/* 영어 「제2절 문법」 42파트 페이지 구간 (교재 80~202p · 123쪽, 2026-12-13 재분할)
+   윤서 님 선택(12-13): "동사 안끝낫는데" → "계속 잘게 쪼개줘" → 1번(앞부분 95~110p만 1쪽씩 5분 · 그 뒤 111~202p는 5쪽씩 20분)
+   80~84·85~89p 5쪽씩 → 90·91·92·93·94p 1쪽씩(동사 파트) → 95~110p 1쪽씩 16파트(하루 5분)
+   → 111~200p 5쪽씩 18파트 + 201~202p 마지막 2쪽 = 42파트
+   앞 7파트(80~94p = english-3~english-9)는 12-10 분할과 페이지·번호가 같아 완료 기록이 그대로 살아 있다. */
 var GRAMMAR_SPANS = (function(){
   var out = [], p = 80, i;
-  [5, 5, 1, 1, 1, 1, 1].forEach(function(n){ out.push([p, p + n - 1]); p += n; });
-  for (i = 0; i < 21; i++) { out.push([p, p + 4]); p += 5; }
-  out.push([p, 202]);
+  [5, 5, 1, 1, 1, 1, 1].forEach(function(n){ out.push([p, p + n - 1]); p += n; });   // 80~94p — 앞 7파트 그대로
+  for (i = 0; i < 16; i++) { out.push([p, p]); p += 1; }                            // 95~110p 1쪽씩 16파트
+  for (i = 0; i < 18; i++) { out.push([p, p + 4]); p += 5; }                        // 111~200p 5쪽씩 18파트
+  out.push([p, 202]);                                                               // 201~202p 마지막 2쪽
   return out;
 })();
-var GRAMMAR_PARTS = GRAMMAR_SPANS.length;   // 29
+var GRAMMAR_PARTS = GRAMMAR_SPANS.length;   // 42
 function grammarSpanLabel(sp, no){
   return '제2절 문법 (' + no + '/' + GRAMMAR_PARTS + ' · ' + sp[0] + (sp[0] === sp[1] ? 'p' : '~' + sp[1] + 'p') + ')';
 }
@@ -1273,7 +1280,7 @@ var SUBJECTS = [
     rows: [
       ['제1장 어휘 및 숙어', null],
       ['제2장 문법과 구조', '제1절 구두점']
-    ].concat(GRAMMAR_SPANS.map(function(sp, i){      // 제2절 문법 29파트 (2026-12-10 · 동사 90~94p는 1쪽씩)
+    ].concat(GRAMMAR_SPANS.map(function(sp, i){      // 제2절 문법 42파트 (2026-12-13 · 90~110p는 1쪽씩)
       return ['제2장 문법과 구조', grammarSpanLabel(sp, i + 1)];
     })).concat([
       ['제3장 독해력', '제1절 대의 파악'],
@@ -1572,45 +1579,64 @@ function unitLabel(id, custom){
 }
 
 /* =========================================================
-   3-2. 영어 스케줄 개편 (2026-12-06 ~) · 문법 29파트 (2026-12-10 ~)
+   3-2. 영어 스케줄 개편 (2026-12-06 ~) · 문법 42파트 (2026-12-13 ~)
    윤서 님 요청(12-05): "영어는 문법 좀 천천히 나가도 될 것 같아 대신 뒤에 독해랑
    생활영어는 매일 한문제씩 풀던가. 그냥 내가 문제지 풀거 플래너 스케줄만 바꿔줘"
    윤서 님 요청(12-06): "문법은 매일 조금씩 하는걸로 하고 문법 진도만 리셋해줘 제대로 안해서"
    윤서 님 요청(12-10): "동사 파트가 외울 게 제일 많아서 1p로 줄여주고 나머지 부분은 진도 좀 나갈 수 있게 해줘"
-   · 문법(english-3 ~ english-31 · 29파트): 12-06부터 매일 1파트. 동사 파트(90~94p, 3~7파트)만
-     1쪽 5분, 나머지 24파트는 5쪽 20분 — 하루 예산에 그만큼 더해 두어서
+   윤서 님 선택(12-13): "계속 잘게 쪼개줘" → 1번(95~110p 1쪽씩 5분 · 111~202p 5쪽씩 20분)
+   · 문법(english-3 ~ english-44 · 42파트): 12-06부터 매일 1파트. 1쪽짜리 파트(90~110p, 3~23파트)만
+     5분, 나머지 21파트는 5쪽 20분 — 하루 예산에 그만큼 더해 두어서
      정규 진도 1단원(평일 45분)·3단원(주말 135분) 예산은 깎지 않는다.
-   · 독해력(english-32~38) · 생활영어(english-40): 매일 '문제지 1문제' 루틴으로 대체.
+   · 독해력(english-45~51) · 생활영어(english-53): 매일 '문제지 1문제' 루틴으로 대체.
      단원 자체와 이미 쌓인 체크·기록은 그대로 두고, 새 진도 배정에서만 뺀다.
-   · 어휘·구두점(english-1·2)과 영작(english-39)은 그대로 배정
+   · 어휘·구두점(english-1·2)과 영작(english-52)은 그대로 배정
    ========================================================= */
 var ROUTINE_ENG_ID = 'daily:english';        // 매일 루틴을 기록에 남길 때 쓰는 단원 id(교재 단원 아님)
-var ENG_COVERED_IDX = { 31: 1, 32: 1, 33: 1, 34: 1, 35: 1, 36: 1, 37: 1, 39: 1 };  // english-32~38 · 40
+// 문법 뒤 단원(독해력 7절 · 생활영어)은 문법 파트 수에 따라 번호가 밀린다 — 파트 수에서 바로 계산한다
+var ENG_COVERED_IDX = (function(){
+  var base = 1 + GRAMMAR_PARTS, out = {}, i;          // base = 마지막 문법 파트의 idx
+  for (i = 1; i <= 7; i++) out[base + i] = 1;          // 제3장 독해력 제1~7절
+  out[base + 9] = 1;                                   // 제5장 생활영어
+  return out;
+})();
+var ENG_WRITING_IDX = 1 + GRAMMAR_PARTS + 8;   // 제4장 영작
 function engUnitKind(u){
   if (!u || u.subject !== 'english') return null;
-  if (u.idx >= 2 && u.idx <= 1 + GRAMMAR_PARTS) return 'grammar';   // 제2절 문법 1/29 ~ 29/29
+  if (u.idx >= 2 && u.idx <= 1 + GRAMMAR_PARTS) return 'grammar';   // 제2절 문법 1/42 ~ 42/42
   if (ENG_COVERED_IDX[u.idx]) return 'covered';        // 독해력 7절 + 생활영어
-  if (u.idx === 1 + GRAMMAR_PARTS + 7) return 'writing';   // 제4장 영작
+  if (u.idx === ENG_WRITING_IDX) return 'writing';     // 제4장 영작
   return 'basic';                                      // 어휘 및 숙어 · 구두점
 }
 function isGrammarUnit(u){ return engUnitKind(u) === 'grammar'; }
 function isDailyCoveredUnit(u){ return engUnitKind(u) === 'covered'; }
-// 문법 파트 페이지 구간과 소요 시간 — 동사 파트(90~94p)는 1쪽 5분, 나머지는 5쪽 20분
+// 문법 파트 페이지 구간과 소요 시간 — 1쪽짜리 파트(90~110p)는 5분, 나머지는 5쪽 20분
 function grammarUnitSpan(u){
   if (!isGrammarUnit(u)) return null;
   return GRAMMAR_SPANS[u.idx - 2] || null;
 }
-function isVerbGrammarUnit(u){
+function grammarUnitPages(u){
   var sp = grammarUnitSpan(u);
-  return !!(sp && sp[0] === sp[1]);
+  return sp ? (sp[1] - sp[0] + 1) : 0;
 }
+// 1쪽짜리 파트 — 90~94p(동사)와 95~110p. 하루 5분
+function isOnePageGrammarUnit(u){
+  return grammarUnitPages(u) === 1;
+}
+// 예전 이름 — 1쪽짜리 파트라는 뜻은 같다(동사 파트만 있던 때의 이름)
+function isVerbGrammarUnit(u){ return isOnePageGrammarUnit(u); }
 function grammarMinutesFor(u){
-  return isVerbGrammarUnit(u) ? CFG.grammarVerbPartMin : CFG.grammarPartMin;
+  return isOnePageGrammarUnit(u) ? CFG.grammarVerbPartMin : CFG.grammarPartMin;
 }
 function grammarDetail(u){
-  return isVerbGrammarUnit(u)
-    ? '문법 1쪽만 · 헷갈리는 동사는 동사 암기장으로 복습 · 가볍게'
-    : '문법 5쪽 눈도장 · 예문 소리 내어 읽기 · 확인문제는 눈으로만 확인하고 넘어가기';
+  var sp = grammarUnitSpan(u);
+  if (!sp) return '문법 눈도장 · 예문 소리 내어 읽기';
+  if (sp[0] === sp[1]) {
+    return sp[1] <= 94
+      ? '문법 1쪽만 · 헷갈리는 동사는 동사 암기장으로 복습 · 가볍게'
+      : '문법 1쪽만 · 예문 소리 내어 읽고 넘어가기 · 가볍게';
+  }
+  return '문법 ' + (sp[1] - sp[0] + 1) + '쪽 눈도장 · 예문 소리 내어 읽기 · 확인문제는 눈으로만 확인하고 넘어가기';
 }
 function grammarSlotOpen(dateStr){
   return isEngDailyPlan(dateStr) && CFG.engGrammarDays.indexOf(weekdayOf(dateStr)) >= 0;
@@ -1679,14 +1705,22 @@ function routineStats(fromDate, toDate){
   return { done: done, days: days };
 }
 
-/* ---------- 국어 매일 슬롯 (2027-01-05 ~) · 문학 전 범위 4~5쪽씩 48파트 ----------
+/* ---------- 국어 매일 슬롯 · 문학 전 범위 4~5쪽씩 48파트 ----------
    윤서 님 정정(12-10): "국어 그대로 해줘 매일 네다섯쪽씩 하는 거로 해야지 핵심만 보면 안 되지"
    · 국어 문학 228쪽을 빠짐없이 4~5쪽씩 나눈 48파트를 하루 1파트(20분)씩.
    · 2026-12-11까지는 예전처럼 화·금·토 정규 슬롯에 국어 — 그 다음 날(12-12)부터는 정규 슬롯에서 빼고
-     문법 29파트가 끝나는 1/5부터 매일 20분 슬롯에 국어 1파트를 넣는다.
+     문법 42파트가 끝나는 2027-01-18부터 매일 20분 슬롯에 국어 1파트를 넣는다.
    · 국어 20분은 하루 한도(평일 70·주말 160분) 안에서 문법 자리를 그대로 물려받는 것이라
-     정규 진도 1단원(평일 45분)·3단원(주말 135분) 예산은 깎이지 않는다. */
-function koreanDailySlot(dateStr){ return isRealPlan(dateStr) && dateStr >= CFG.koreanDailyFrom; }
+     정규 진도 1단원(평일 45분)·3단원(주말 135분) 예산은 깎이지 않는다.
+   · 2026-12-13 문법이 42파트(1/17 끝)로 늘어 슬롯 시작을 1/18로 미뤘고, 문법이 더 밀리면
+     그만큼 뒤로 미룬다 — 문법과 국어가 같은 날 겹쳐 90분이 되지 않게. */
+// 국어 매일 슬롯이 열리는 날 — 문법 마지막 파트 다음 날(문법이 밀리면 함께 밀린다)
+function koreanDailyOpenFrom(){
+  var g = grammarPaceInfo();
+  var f = (g && g.finish) ? addDays(g.finish, 1) : CFG.koreanDailyFrom;
+  return f > CFG.koreanDailyFrom ? f : CFG.koreanDailyFrom;
+}
+function koreanDailySlot(dateStr){ return isRealPlan(dateStr) && dateStr >= koreanDailyOpenFrom(); }
 function koreanRegularSlot(dateStr){ return dateStr <= CFG.koreanRegularEnd; }
 function isKoreanPart(uid){
   var u = typeof uid === 'string' ? unitById(uid) : uid;
@@ -1715,9 +1749,11 @@ function koreanPaceInfo(fromDate){
     if (first[u.id]) doneN++; else left++;
   });
   var start = fromDate || todayReal();
+  var open = koreanDailyOpenFrom();
+  if (start < open) start = addDays(open, -1);         // 슬롯이 열리기 전 날부터 센다
   var d = addDays(start, 1), n = 0, finish = null, guard = 0;
   while (guard++ < 500 && n < left) {
-    if (koreanDailySlot(d)) { n++; finish = d; }
+    if (isRealPlan(d) && d >= open) { n++; finish = d; }
     else if (koreanRegularSlot(d) && (CFG.alloc[weekdayOf(d)] || []).indexOf('korean') >= 0) { n++; finish = d; }
     d = addDays(d, 1);
   }
@@ -2092,7 +2128,7 @@ function buildDayPlan(d, queue, idx){
   routineTasks(d).forEach(add);
 
   // ⓩ-2 문법 슬롯(12-06부터 매일) — 그날 문법 1파트를 이월 과제보다 먼저 확보한다.
-  //      보통 5쪽 20분(동사 파트 90~94p만 1쪽 5분). 문법 시간은 하루 한도에 더해 두었으니
+  //      보통 5쪽 20분, 1쪽짜리 파트(90~110p)는 5분. 문법 시간은 하루 한도에 더해 두었으니
   //      (평일 70·주말 160분) 정규 진도 1단원·3단원 예산은 깎이지 않는다.
   var assigned = {};
   var grammarUsedToday = 0;
@@ -2111,7 +2147,7 @@ function buildDayPlan(d, queue, idx){
     }
   }
 
-  // ⓩ-3 국어 매일 슬롯 (2027-01-05부터) — 문법 29파트가 끝난 그 20분 자리를 국어가 이어받는다.
+  // ⓩ-3 국어 매일 슬롯 — 문법 42파트가 끝난 그 20분 자리를 국어가 이어받는다(1/18부터).
   //      하루 1파트(교재 4~5쪽 · 20분)를 이월 과제보다 먼저 확보한다. 밀린 국어 파트가 있으면
   //      그게 오늘 20분을 쓰고 있으니 새 파트는 다음 날로 넘긴다(그래야 정규 진도 1단원 45분이 지켜진다).
   var queuedKorean = false;
@@ -2121,7 +2157,7 @@ function buildDayPlan(d, queue, idx){
     if (planDoneBy(idx, b, d, true)) return;
     queuedKorean = true;
   });
-  if (fresh && koreanDailySlot(d) && !queuedKorean) {
+  if (fresh && koreanDailySlot(d) && !queuedKorean && !grammarUsedToday) {
     var kUnit = nextUnitForIdx(idx, 'korean', assigned, asOf, d);
     if (kUnit) {
       assigned[kUnit.id] = 1;
@@ -2955,6 +2991,10 @@ function textHasGrammarUnit(s){
 function migrateGrammarReset(){
   var st = loadState();
   if (st[GRAMMAR_RESET_FLAG]) return 0;
+  // 새 42파트로 넘어온 저장값(english-45~53)이면 이미 지나간 단계다 — 다시 돌리면 뒤 단원 번호가 또 밀린다
+  if ((st.records || []).some(function(r){ return r && isNewEraEnglishId(r.unitId); })) {
+    st[GRAMMAR_RESET_FLAG] = true; saveState(); return 0;
+  }
   var moved = 0, removed = 0;
   // 1) 뒤 단원 번호 옮기기(+20) — 기록·체크·carry 전부
   (st.records || []).forEach(function(r){
@@ -3052,6 +3092,8 @@ function migrateGrammarResplit(){
     return r && r.kind === 'study' && grammarOldNo(r.unitId)
       && (Number(r.minutes) === CFG.grammarVerbPartMin || Number(r.minutes) === CFG.grammarPartMin);
   });
+  // 42파트(2026-12-13)로 넘어온 저장값이면 이 단계는 이미 지나갔다 — 페이지 기준 이전을 다시 하면 안 된다
+  if ((st.records || []).some(function(r){ return r && isNewEraEnglishId(r.unitId); })) looksNew = true;
   if (looksNew) return 0;
   var moved = 0, dropped = 0, created = 0;
 
@@ -3155,6 +3197,189 @@ function migrateGrammarResplit(){
   });
 
   st[GRAMMAR_RESPLIT_FLAG] = true;
+  saveState();
+  return moved + dropped + created;
+}
+
+/* ---------- 영어 「제2절 문법」 42파트 재분할 (2026-12-13, 앱 열 때 한 번) ----------
+   윤서 님 선택(12-13): "동사 안끝낫는데" → "계속 잘게 쪼개줘" → 1번
+   (95~110p는 1쪽씩 5분 · 111~202p는 5쪽씩 20분)
+   · 29파트 → 42파트. 앞 7파트(80~94p = english-3~english-9)는 페이지·번호가 그대로라
+     기록·체크·복습 작업을 하나도 건드리지 않는다(윤서 님은 여기까지 7/29 완료).
+   · 뒤 단원(독해력·영작·생활영어 = 예전 english-32~40)은 13씩 뒤로 밀린다(32 → 45 … 40 → 53).
+     같이 옮기지 않으면 english-32~40이 새 문법 파트로 읽혀 진도가 엉킨다.
+   · 나머지 문법 파트(예전 8~29 = english-10~31, 95~202p)의 기록은 페이지 기준으로 옮긴다 —
+     옛 파트를 다 했으면 그 페이지를 모두 덮는 새 파트만 완료로 두고, 안 본 페이지가 걸치면 미완료로 둔다.
+   · 플래그(grammarResplit20261213)로 최초 1회만. 12-10 재분할(grammarResplit20261210) 뒤에 돈다. */
+var GRAMMAR_RESPLIT_1213_FLAG = 'grammarResplit20261213';
+var GRAMMAR_OLD_PARTS_1213 = 29;      // 12-10 분할의 파트 수
+var GRAMMAR_KEEP_TO_1213 = 9;         // english-3~english-9(1~7파트 · 80~94p)는 그대로
+var GRAMMAR_OLD_SHIFT_1213 = 13;      // 42파트 - 29파트
+// 12-10 분할의 29파트 페이지 구간 — 기록을 페이지 기준으로 옮길 때 쓴다
+function grammarSpan29(no){
+  var p = 80, i;
+  if (no <= 7) {
+    var sizes = [5, 5, 1, 1, 1, 1, 1];
+    for (i = 1; i < no; i++) p += sizes[i - 1];
+    return [p, p + sizes[no - 1] - 1];
+  }
+  if (no >= GRAMMAR_OLD_PARTS_1213) return [200, 202];
+  p = 95 + (no - 8) * 5;
+  return [p, p + 4];
+}
+// 예전 파트 번호(1~29) — english-3~31만
+function grammarOldNo1213(id){
+  var m = /^english-(\d+)$/.exec(String(id || ''));
+  if (!m) return 0;
+  var n = Number(m[1]);
+  if (n < 3 || n > 2 + GRAMMAR_OLD_PARTS_1213) return 0;
+  return n - 2;
+}
+// english-32~40 → 45~53 (새 뒤 단원). 문법(3~31)·다른 과목·english-1·2는 그대로
+function remapGrammar1213UnitId(id){
+  var m = /^english-(\d+)$/.exec(String(id || ''));
+  if (!m) return id;
+  var n = Number(m[1]);
+  if (n < 3 + GRAMMAR_OLD_PARTS_1213 || n > 40) return id;   // 32~40만
+  return 'english-' + (n + GRAMMAR_OLD_SHIFT_1213);
+}
+function remapGrammar1213Text(s){
+  return String(s == null ? '' : s).replace(/english-(\d+)/g, function(_, n){
+    return remapGrammar1213UnitId('english-' + n);
+  });
+}
+function isNewEraEnglishId(id){
+  // 42파트 시대에만 있는 번호(english-52 영작 · english-53 생활영어)로 판별한다 —
+  // 12-10 시대의 뒤 단원(45~51)과 겹치지 않게 52·53만 본다.
+  var m = /^english-(\d+)$/.exec(String(id || ''));
+  return !!(m && (Number(m[1]) === 52 || Number(m[1]) === 53));
+}
+function migrateGrammarResplit1213(){
+  var st = loadState();
+  if (st[GRAMMAR_RESPLIT_1213_FLAG]) return 0;
+  // 플래그가 지워져도 다시 돌지 않게 — 새 뒤 단원(english-45~53)은 이 이전에서만 생긴다
+  var alreadyNew = (st.records || []).some(function(r){ return r && isNewEraEnglishId(r.unitId); });
+  if (!alreadyNew) {
+    Object.keys(st.checks || {}).forEach(function(d){
+      Object.keys(st.checks[d] || {}).forEach(function(id){ if (isNewEraEnglishId(id)) alreadyNew = true; });
+    });
+  }
+  if (alreadyNew) { st[GRAMMAR_RESPLIT_1213_FLAG] = true; saveState(); return 0; }
+
+  var moved = 0, dropped = 0, created = 0;
+
+  // 1) 예전 문법 파트 8~29(95~202p)에서 본 페이지 — 학습 기록과 new:/weak: 체크를 모두 본다(파트별 첫 날)
+  var firstDate = {};
+  function noteOld(id, date){
+    var no = grammarOldNo1213(id);
+    if (no < 8 || !date) return;
+    if (!firstDate[no] || date < firstDate[no]) firstDate[no] = date;
+  }
+  (st.records || []).forEach(function(r){ if (r && r.kind === 'study') noteOld(r.unitId, r.date); });
+  Object.keys(st.checks || {}).forEach(function(d){
+    Object.keys(st.checks[d] || {}).forEach(function(id){
+      if (!(st.checks[d] || {})[id]) return;
+      var m = /^(?:new|weak):(.+)@(\d{4}-\d{2}-\d{2})$/.exec(id);
+      if (m) noteOld(m[1], m[2] || d);
+    });
+  });
+  var covered = {};
+  Object.keys(firstDate).forEach(function(n){
+    var sp = grammarSpan29(Number(n)), p;
+    for (p = sp[0]; p <= sp[1]; p++) covered[p] = 1;
+  });
+
+  // 2) 새 파트 8~42 중 페이지가 통째로 덮인 것만 완료 (앞 7파트는 손대지 않는다)
+  var newDate = {};
+  GRAMMAR_SPANS.forEach(function(sp, i){
+    var no = i + 1, p, ok = true;
+    if (no < 8) return;
+    for (p = sp[0]; p <= sp[1]; p++) { if (!covered[p]) { ok = false; break; } }
+    if (!ok) return;
+    var last = null;
+    Object.keys(firstDate).forEach(function(n){
+      var osp = grammarSpan29(Number(n));
+      if (osp[1] < sp[0] || osp[0] > sp[1]) return;
+      if (!last || firstDate[n] > last) last = firstDate[n];
+    });
+    newDate[no] = last;
+  });
+
+  // 3) 옛 문법 파트(english-10~31) 기록은 지우고, 통째로 덮인 새 파트마다 기록 하나를 다시 만든다
+  var templates = {};
+  (st.records || []).forEach(function(r){
+    if (!r || r.kind !== 'study') return;
+    var n = grammarOldNo1213(r.unitId);
+    if (n >= 8) templates[n] = r;
+  });
+  st.records = (st.records || []).filter(function(r){
+    if (!r) return false;
+    if (grammarOldNo1213(r.unitId) >= 8) { dropped++; return false; }
+    var nu = remapGrammar1213UnitId(r.unitId);
+    if (nu !== r.unitId) { r.unitId = nu; moved++; }
+    if (r.taskId && remapGrammar1213Text(r.taskId) !== r.taskId) {
+      r.taskId = remapGrammar1213Text(r.taskId);
+    }
+    return true;
+  });
+  Object.keys(newDate).forEach(function(k){
+    var no = Number(k), sp = GRAMMAR_SPANS[no - 1], u = SUBJ_MAP.english.units[no + 1];
+    if (!u) return;
+    // 틀 기록 — 페이지가 이 새 파트 안에 통째로 들어오는 옛 기록만 골라 어려웠던 것·오답을 옮긴다
+    var tpl = null;
+    Object.keys(templates).forEach(function(n){
+      var osp = grammarSpan29(Number(n));
+      if (osp[0] < sp[0] || osp[1] > sp[1]) return;
+      if (!tpl || (templates[n].date || '') >= (tpl.date || '')) tpl = templates[n];
+    });
+    st.records.push({
+      id: 'r-' + Date.now() + '-' + Math.floor(Math.random() * 100000) + no,
+      createdAt: new Date().toISOString(),
+      date: newDate[k], kind: 'study', subject: 'english', unitId: u.id, step: null,
+      customUnit: null, minutes: grammarMinutesFor(u), pages: '',
+      questions: tpl ? (tpl.questions == null ? null : tpl.questions) : null,
+      correct: tpl ? (tpl.correct == null ? null : tpl.correct) : null,
+      understanding: tpl ? (tpl.understanding == null ? null : tpl.understanding) : null,
+      hard: tpl ? (tpl.hard || '') : '', todo: tpl ? (tpl.todo || '') : '',
+      weakFlag: !!(tpl && tpl.weakFlag), fromCheck: true,
+      note: '문법 42파트 재분할 — 페이지 기준으로 옮긴 진도'
+    });
+    created++;
+  });
+
+  // 4) 체크·carry — 옛 문법 파트(english-10~31) 키는 지우고(기록으로 다시 센다),
+  //    english-3~9(1~7파트)는 그대로 두고, 뒤 단원(english-32~40)은 +13으로 옮긴다
+  function isOldChangedGrammarId(id){
+    var no = grammarOldNo1213(id);
+    return no >= 8;
+  }
+  function textHasOldChangedGrammar(s){
+    var m = String(s == null ? '' : s).match(/english-\d+/g) || [];
+    return m.some(isOldChangedGrammarId);
+  }
+  Object.keys(st.checks || {}).forEach(function(d){
+    var c = st.checks[d];
+    if (!c) return;
+    var out = {};
+    Object.keys(c).forEach(function(id){
+      if (textHasOldChangedGrammar(id)) { dropped++; return; }
+      var nid = remapGrammar1213Text(id);
+      if (nid !== id) moved++;
+      out[nid] = c[id];
+    });
+    st.checks[d] = out;
+  });
+  Object.keys(st.carry || {}).forEach(function(k){
+    var v = st.carry[k];
+    var s = typeof v === 'string' ? v : JSON.stringify(v);
+    if (textHasOldChangedGrammar(k) || textHasOldChangedGrammar(s)) { delete st.carry[k]; dropped++; return; }
+    var nk = remapGrammar1213Text(k), ns = remapGrammar1213Text(s);
+    if (nk !== k) { delete st.carry[k]; moved++; }
+    if (nk !== k || ns !== s) st.carry[nk] = (typeof v === 'string') ? ns : JSON.parse(ns);
+    else st.carry[k] = v;
+  });
+
+  st[GRAMMAR_RESPLIT_1213_FLAG] = true;
   saveState();
   return moved + dropped + created;
 }
@@ -3305,7 +3530,7 @@ function weeklyText(dateStr){
     var g = grammarPaceInfo(dateStr);
     var rs = routineStats(ws, addDays(ws, 6));
     L.push('');
-    L.push('[영어 페이스] 문법 ' + g.done + '/' + g.total + '파트 · 매일 5쪽(20분, 동사 파트는 1쪽·5분)'
+    L.push('[영어 페이스] 문법 ' + g.done + '/' + g.total + '파트 · 매일 1쪽(5분)~5쪽(20분)'
       + (g.finish ? ' → ' + fmtShort(g.finish) + ' 예상' : ''));
     L.push('[매일 루틴] 이번 주 ' + rs.done + '/' + rs.days + '일 (독해 1 + 생활영어 1문제)');
   }
@@ -3369,7 +3594,7 @@ function englishPaceHTML(dateStr){
   var g = grammarPaceInfo(dateStr);
   if (!g.total) return '';
   var line = g.left
-    ? '문법 ' + g.done + ' / ' + g.total + '파트 · 매일 5쪽(20분)로 남은 ' + g.left + '파트'
+    ? '문법 ' + g.done + ' / ' + g.total + '파트 · 매일 1~5쪽(5~20분)로 남은 ' + g.left + '파트'
       + (g.finish ? ' → ' + fmtShort(g.finish) + ' 예상' : '')
     : '문법 ' + g.total + ' / ' + g.total + '파트 완료';
   return '<div class="subj-meta" style="color:#8C7FA0">' + esc(line) + '</div>';
@@ -4759,6 +4984,7 @@ function boot(){
   migrateKoreanLiteratureSplit(); // 국어 고전시가 4분할 + 고전산문·한문학·구비문학·현대시·현대소설 분할(2026-12-10 오전) — 48파트 이전이 먼저 돌면 번호만 맞추고 넘어간다
   migrateGrammarReset();  // 40파트(+20) 번호 이전 → 문법 진도 1회 리셋(2026-12-06) — migrateChecks보다 먼저
   migrateGrammarResplit(); // 문법 29파트 재분할(2026-12-10) — 페이지 기준 이전 · 리셋 뒤에
+  migrateGrammarResplit1213(); // 문법 42파트 재분할(2026-12-13) — 95~110p 1쪽씩 5분 · 111~202p 5쪽씩 20분 · 29파트 이전 뒤에
   migrateChecks();
   fillSubjectSelect();
   fillUnitSelect();
@@ -4796,9 +5022,13 @@ window.PlannerCore = {
   migrateGrammarReset: migrateGrammarReset, remapGrammarResetUnitId: remapGrammarResetUnitId,
   isGrammarResetUnit: isGrammarResetUnit, GRAMMAR_RESET_FLAG: GRAMMAR_RESET_FLAG,
   migrateGrammarResplit: migrateGrammarResplit, remapGrammarResplitUnitId: remapGrammarResplitUnitId,
+  migrateGrammarResplit1213: migrateGrammarResplit1213, remapGrammar1213UnitId: remapGrammar1213UnitId,
+  grammarSpan29: grammarSpan29, GRAMMAR_RESPLIT_1213_FLAG: GRAMMAR_RESPLIT_1213_FLAG,
   GRAMMAR_RESPLIT_FLAG: GRAMMAR_RESPLIT_FLAG, oldGrammarSpan: oldGrammarSpan, oldGrammarPages: oldGrammarPages,
   GRAMMAR_SPANS: GRAMMAR_SPANS, GRAMMAR_PARTS: GRAMMAR_PARTS,
   grammarMinutesFor: grammarMinutesFor, isVerbGrammarUnit: isVerbGrammarUnit,
+  isOnePageGrammarUnit: isOnePageGrammarUnit, grammarUnitPages: grammarUnitPages,
+  koreanDailyOpenFrom: koreanDailyOpenFrom,
   grammarUnitSpan: grammarUnitSpan, grammarDetail: grammarDetail,
   aheadRows: aheadRows, aheadToggle: aheadToggle, renderAhead: renderAhead,
   renderAll: renderAll, recordsOn: recordsOn,
