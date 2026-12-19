@@ -239,6 +239,18 @@
   .pill.sage{ background:var(--accent-soft); color:var(--accent); border-color:transparent; }
   .pill.amber{ background:var(--clay-soft); color:var(--clay); border-color:transparent; }
   .pill.rose{ background:var(--clay-soft); color:var(--clay); border-color:transparent; }
+  /* 분량 맞바꾸기 안내 (2026-12-19 토 ↔ 2026-12-21 월) — 그 두 날에만 보인다 */
+  .swap-note{
+    display:inline-flex; align-items:center; justify-content:center; gap:4px; margin:7px auto 0; padding:4px 10px;
+    border-radius:999px; font-size:11px; font-weight:700; letter-spacing:-0.01em; line-height:1.45;
+    color:#6E3D1E; background:#F7E7D8; border:1px solid rgba(165,95,61,.30);
+    text-align:center; word-break:keep-all; white-space:normal;
+  }
+  .swap-note[hidden]{ display:none; }
+  html[data-theme="dark"] .swap-note{ color:#E9B491; background:rgba(215,154,120,.18); border-color:rgba(215,154,120,.38); }
+  @media (prefers-color-scheme: dark){
+    html:not([data-theme="light"]) .swap-note{ color:#E9B491; background:rgba(215,154,120,.18); border-color:rgba(215,154,120,.38); }
+  }
 
   /* ---------- 게이지 ---------- */
   .gauge{ margin-top:13px; }
@@ -721,6 +733,7 @@
             <div class="hero-date">
               <p class="eyebrow" id="todayLine">2026년 11월 17일 화요일 · 시작 전</p>
               <h2 id="todayTitle">내일 11/18(수) Day 1 시작</h2>
+              <p class="swap-note" id="swapNote" hidden></p>
             </div>
             <button class="daynav" id="nextDay" aria-label="다음 날 보기">›</button>
           </div>
@@ -1154,6 +1167,27 @@ var CFG = {
 
 // 2026-11-22까지는 기존 방식, 2026-11-23부터는 새 배분(복습 예산 밖 · 우선순위 채움),
 // 2026-11-25부터는 1월 말 1회독 배분(평일 60 · 주말 120분, 주간 540분)
+/* ---------- 하루 분량 맞바꾸기 (2026-12-19 토 ↔ 2026-12-21 월) ----------
+   윤서 님 요청(2026-12-19): "혹시 오늘이랑 다음주월요일 분량 바꿔줄 수 있음?"
+   · 12-19(토, 제주시 외출) → 월요일 분량: 하루 한도 70분 · 1단원 + 문법 + 루틴 · 월 우선순위(영어)
+   · 12-21(월, 휴무) → 토요일 분량: 하루 한도 160분 · 3단원 + 문법 + 루틴 · 토 우선순위(한국사)
+   화면의 날짜·요일 표시(12/19(토) · 12/21(월)), 주간 경계(월~일)와 주간 합계 670분은 실제 날짜 그대로 두고,
+   '그날의 분량 칸'(하루 한도 · 과목 우선순위 · 평일/주말 성격 · 타임 칸 시작 시간)만 서로 바꿔 쓴다.
+   문법·루틴(이월 불가)과 복습(D+1/3/7/14/30 · 밀린 복습 하루 2건) 규칙은 건드리지 않는다. */
+var DAY_SWAP = {
+  '2026-12-19': '2026-12-21',
+  '2026-12-21': '2026-12-19'
+};
+// 그날 분량을 빌려오는 날짜(없으면 자기 자신)
+function swapSourceOf(dateStr){ return DAY_SWAP[dateStr] || dateStr; }
+// 그날 분량의 요일 (0=일) — 한도·과목 우선순위·평일/주말 판정에만 쓴다
+function planWeekdayOf(dateStr){ return weekdayOf(swapSourceOf(dateStr)); }
+function isSwapDate(dateStr){ return !!DAY_SWAP[dateStr]; }
+function swapNoteText(dateStr){
+  var src = DAY_SWAP[dateStr];
+  if (!src) return '';
+  return fmtShort(src) + ' 분량과 바뀜 · ' + (ttIsWeekend(dateStr) ? '주말' : '평일') + ' ' + dayLimit(dateStr) + '분 기준';
+}
 function isNewPlan(dateStr){ return dateStr >= CFG.cutover; }
 function isPlusPlan(dateStr){ return dateStr >= CFG.cutoverPlus; }
 function isEngDailyPlan(dateStr){ return dateStr >= CFG.cutoverEngDaily; }
@@ -1165,7 +1199,7 @@ function unitMinutes(subjectId, dateStr){
 }
 // 그날의 요일 우선순위 — 12-12부터는 국어를 빼고 나머지 과목이 먼저 본다(국어는 매일 20분 슬롯)
 function allocForDate(dateStr){
-  var a = (CFG.alloc[weekdayOf(dateStr)] || []).slice();
+  var a = (CFG.alloc[planWeekdayOf(dateStr)] || []).slice();
   if (!koreanRegularSlot(dateStr)) a = a.filter(function(id){ return id !== 'korean'; });
   return a;
 }
@@ -1639,7 +1673,7 @@ function grammarDetail(u){
   return '문법 ' + (sp[1] - sp[0] + 1) + '쪽 눈도장 · 예문 소리 내어 읽기 · 확인문제는 눈으로만 확인하고 넘어가기';
 }
 function grammarSlotOpen(dateStr){
-  return isEngDailyPlan(dateStr) && CFG.engGrammarDays.indexOf(weekdayOf(dateStr)) >= 0;
+  return isEngDailyPlan(dateStr) && CFG.engGrammarDays.indexOf(planWeekdayOf(dateStr)) >= 0;
 }
 // 12-06부터 영어의 '다음 단원' — 문법은 슬롯 날에만, 하루 1단원. 나머지는 어휘·영작으로 채운다.
 function englishNextUnitIdx(idx, exclude, asOf, d, grammarUsedToday){
@@ -1754,7 +1788,7 @@ function koreanPaceInfo(fromDate){
   var d = addDays(start, 1), n = 0, finish = null, guard = 0;
   while (guard++ < 500 && n < left) {
     if (isRealPlan(d) && d >= open) { n++; finish = d; }
-    else if (koreanRegularSlot(d) && (CFG.alloc[weekdayOf(d)] || []).indexOf('korean') >= 0) { n++; finish = d; }
+    else if (koreanRegularSlot(d) && (CFG.alloc[planWeekdayOf(d)] || []).indexOf('korean') >= 0) { n++; finish = d; }
     d = addDays(d, 1);
   }
   return { done: doneN, left: left, total: doneN + left, finish: finish, from: CFG.koreanDailyFrom };
@@ -1974,7 +2008,7 @@ function dayLimit(dateStr){
   var table = isRealPlan(dateStr) ? CFG.limitsReal
     : (isEngDailyPlan(dateStr) ? CFG.limitsEngDaily
     : (isPlusPlan(dateStr) ? CFG.limitsPlus : (isNewPlan(dateStr) ? CFG.limits : CFG.limitsLegacy)));
-  return table[weekdayOf(dateStr)];
+  return table[planWeekdayOf(dateStr)];   // 12/19·12/21은 서로의 요일 칸을 빌려 쓴다
 }
 function weekStartOf(dateStr){
   var wd = weekdayOf(dateStr);          // 0=일
@@ -3469,6 +3503,7 @@ function briefingText(dateStr){
   var L = [];
   var dtxt = ddayText(dateStr);
   L.push('📚 ' + fmtDate(dateStr) + ' · Day ' + p.day + ' (' + dtxt + ')');
+  if (isSwapDate(dateStr)) L.push('↔ ' + swapNoteText(dateStr));
   L.push('오늘 학습 가능 시간: ' + p.limit + '분 · 계획 합계 ' + p.total + '분 (사용 ' + p.used + '분)');
   L.push('');
   var news = p.tasks.filter(function(t){ return t.type === 'new' || t.type === 'weak'; });
@@ -3516,7 +3551,8 @@ function weeklyText(dateStr){
   for (var i = 0; i < 7; i++) {
     var dstr = addDays(ws, i), m = minutesOn(dstr), lim = dayLimit(dstr);
     total += m;
-    L.push('- ' + fmtShort(dstr) + ' ' + (m ? m + '분' : '기록 없음') + ' / ' + lim + '분');
+    L.push('- ' + fmtShort(dstr) + ' ' + (m ? m + '분' : '기록 없음') + ' / ' + lim + '분'
+      + (isSwapDate(dstr) ? ' (분량 맞바꿈)' : ''));
   }
   L.push('- 주간 합계: ' + total + '분 / ' + weekLimitFor(dateStr) + '분 (' + limitSpanText(weekLimitFor(dateStr)) + ')');
   L.push('');
@@ -3643,7 +3679,7 @@ function ttReadPrefs(){
   return out;
 }
 function ttIsWeekend(dateStr){
-  var w = weekdayOf(dateStr);
+  var w = planWeekdayOf(dateStr);      // 12/19(토)는 평일 분량 · 12/21(월)은 주말 분량
   return w === 0 || w === 6;
 }
 function ttStart(dateStr){
@@ -4072,6 +4108,7 @@ function renderAll(){
 function renderPreStart(dateStr, p, isReal){
   var dp = p.preview || planFor(CFG.start);
   $('todayLine').textContent = fmtDate(dateStr) + ' · 시작 전 (Day 0)' + (isReal ? '' : ' (다른 날 보기)');
+  if ($('swapNote')) $('swapNote').hidden = true;
   $('todayTitle').textContent = '내일 ' + fmtShort(CFG.start) + ' Day 1 시작';
   $('ddayPill').textContent = ddayText(dateStr);
   $('ddayPill').setAttribute('title', '목표일 2027년 2월 28일');
@@ -4146,6 +4183,11 @@ function renderToday(){
   var d = ddayFrom(dateStr);
 
   $('todayLine').textContent = fmtDate(dateStr) + ' · Day ' + p.day;
+  if ($('swapNote')) {
+    var swText = swapNoteText(dateStr);
+    $('swapNote').textContent = swText;
+    $('swapNote').hidden = !swText;
+  }
   var titleBits = [], revN = 0, hasWeak = false, hasRoutine = false;
   p.tasks.forEach(function(t){
     if (t.type === 'new') {
@@ -4700,7 +4742,8 @@ function bind(){
     if (beforeStart(currentView())) { toast('내일 계획부터 시간표가 열려'); return; }
     var v = ttSetStart(currentView(), ttStart(currentView()) + step);
     renderTimetable(currentView(), planFor(currentView()), false);
-    toast('시작 시간 ' + ttClock(v) + (ttIsWeekend(currentView()) ? ' (주말)' : ' (평일)'));
+    toast('시작 시간 ' + ttClock(v) + ' (' + (isSwapDate(currentView())
+      ? fmtShort(DAY_SWAP[currentView()]) + ' 분량' : (ttIsWeekend(currentView()) ? '주말' : '평일')) + ')');
   }
   $('ttStartPrev').addEventListener('click', function(){ ttShift(-30); });
   $('ttStartNext').addEventListener('click', function(){ ttShift(30); });
@@ -5045,6 +5088,7 @@ window.PlannerCore = {
   progressUnitsTotal: progressUnitsTotal, subjectTargetUnits: subjectTargetUnits,
   studiedUnitCount: studiedUnitCount, monthStartOf: monthStartOf,
   paceLong: paceLong, paceShort: paceShort,
+  DAY_SWAP: DAY_SWAP, planWeekdayOf: planWeekdayOf, swapNoteText: swapNoteText, isSwapDate: isSwapDate,
   renderToday: renderToday, setViewDate: function(d){ viewDate = d; },
   renderTimetable: renderTimetable, ttSchedule: ttSchedule, ttStart: ttStart, ttSetStart: ttSetStart,
   ttClock: ttClock, ttReadPrefs: ttReadPrefs, ttIsWeekend: ttIsWeekend, TT_KEY: TT_KEY, TT_DEFAULTS: TT_DEFAULTS,
