@@ -1404,6 +1404,11 @@ var SUBJECTS = [
       ['제5장 문화', '제4절 문화의 변동'],
       ['제5장 문화', '제5절 클로드 레비-스트로스에 대한 이해'],
       ['제5장 문화', '제6절 한국 문화'],
+      // 2026-12-20 윤서 님 요청: "사회화의 뜻과 의의 나가기 전에 실전예상문제 추가해줘"
+      // → 제5장 문화의 제6절 한국 문화 다음, 제6장 제1절 사회화의 뜻과 의의 전에 「제5장 실전예상문제」 1단원(45분).
+      //   sociology-1~19(완료 sociology-1~15 포함)는 번호 그대로이고, 옛 sociology-20~77(제6장~)은 번호가 1씩 밀린다(새 sociology-21~78).
+      //   완료 기록·체크는 sociology-15까지라 옮길 기록은 없다.
+      ['제5장 문화', '제5장 실전예상문제'],
       ['제6장 사회화와 퍼스낼리티', '제1절 사회화의 뜻과 의의'],
       ['제6장 사회화와 퍼스낼리티', '제2절 사회화의 과정'],
       ['제6장 사회화와 퍼스낼리티', '제3절 사회화의 행동자(대행자)'],
@@ -2041,6 +2046,9 @@ function unitHead(u){
 function newTaskDetail(u){
   var s = u.subject, head = unitHead(u);
   if (s === 'sociology') {
+    if (u.section && u.section.indexOf('실전예상문제') >= 0) {
+      return head + '실전예상문제 먼저 풀기 → 틀린 문제는 교재에서 다시 찾아 표시 → 해설 읽고 핵심 용어 한 줄 정리';
+    }
     return head + '쉬운 개념 카드 먼저 훑고 → 교재 1회독하며 학자 이름 표시 → 학자별 주장 한 줄로 적기 → 책 덮고 콩트·마르크스·베버·뒤르켐 설명하기';
   }
   if (s === 'history') {
@@ -2283,7 +2291,7 @@ function buildDayPlan(d, queue, idx){
 
   var order = alloc;
   if (fresh && CFG.fillRemaining) {
-    // 남은 단원이 많은 과목부터 자동으로 이어서 배정한다(사회학개론 77절·한국사 40강 등)
+    // 남은 단원이 많은 과목부터 자동으로 이어서 배정한다(사회학개론 78절·한국사 40강 등)
     var need = [];
     SUBJECTS.forEach(function(s){
       if (alloc.indexOf(s.id) >= 0) return;
